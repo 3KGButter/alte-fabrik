@@ -1572,7 +1572,7 @@ const INNER_BAU = () => {
         if (gl >= 2) { mag(go.x + 4, go.y - 6, 10, 2.3); R(lc, go.x + 4, go.y + 4, 1, 12, '#6b6672'); }
         const fo2 = blit(lc, FEEDER, go.x + 46, go.y + 30); BIN(gBinX, gBinB, GP.stack); blit(lc, TOWERL, go.x + 62, go.y + 30); L.push({ x: go.x + 61, y: go.y + 24, w: 1, h: 1, c: gw.state === 'running' ? '#9cff7a' : '#ffd56a', fire: true }); }
       if (gw.state !== 'broken' && st.built) drawPorter(lc, GP.w, 2, time);
-      lvl('gewinde', GXc, BASE); crate('gewinde', GXc, go.y);
+      lvl('gewinde', GXc, BASE); crate('gewinde', GXc, go.y - (gl >= 2 ? 7 : 0));   /* v167: ab Stufe 2 schwebt das Päckchen höher, sonst liegt es auf dem Kopf der Maschine */
       const mo = blit(lc, m.state === 'broken' ? ASSY.broken : ASSY.ok, MXc, BASE); put('montage', mo);
       const armC = m.state === 'broken' ? '#8f8a92' : '#e8a83a', mrun = m.state === 'running';
       const Tm = clock('montage', mrun), AF = assyCycle(Tm); CLK.montage.busy = !mrun && AF.cartX !== null;
