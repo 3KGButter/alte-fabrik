@@ -5,7 +5,7 @@
 // - ab und zu kommt jemand vorbei: Arbeiterinnen und Arbeiter, der Katzenroboter oder der Mecha
 'use strict';
 const LEITRAUM = (() => {
-  let cv, g, cv2, g2, P = 3, W = 0, H = 0, root, takt, wand = null, lay = null, last = 0, zeit = 0;
+  let cv, g, cv2, g2, bandC = null, bandG, litC, litG, P = 3, W = 0, H = 0, root, takt, wand = null, lay = null, last = 0, zeit = 0;
   const STARS = [], CLOUDS = [], DROPS = [], LEUTE = [], FLUG = [];
   let seit = -1, teil = null, kisteHuepf = 0, inKiste = 0, naechste = 6, naechsterFlug = 6, naechsteSchnuppe = 5;
   const TEILE = ['blech', 'fraes', 'dreh', 'gewinde', 'baugruppe', 'gears'];
@@ -83,9 +83,16 @@ const LEITRAUM = (() => {
     const t = tag(), s = himmel(t);
     himmelMalen(t, s, dt);
     g.drawImage(wand, 0, 0);
-    band(dt);
-    leute(dt);
+    /* v166: Förderband mit Teilen und Kiste steht vor der Tafel. Es wird erst auf eine eigene Ebene gezeichnet, mit der Wand beleuchtet
+       und dann, nur seine eigenen Pixel, auf die vordere Ebene über der Tafel kopiert (dort laufen auch die Figuren). */
+    if (!bandC || bandC.width !== W || bandC.height !== H) { bandC = document.createElement('canvas'); bandC.width = W; bandC.height = H; bandG = bandC.getContext('2d');
+      litC = document.createElement('canvas'); litC.width = W; litC.height = H; litG = litC.getContext('2d'); }
+    bandG.clearRect(0, 0, W, H); { const g0 = g; g = bandG; try { band(dt); } finally { g = g0; } }
+    g.drawImage(bandC, 0, 0);
     if (typeof LICHT !== 'undefined') LICHT.apply(g, W, H, 'leitraum', t, { lay, sig: lay.fenster.map(f => f.x + ',' + f.y + ',' + f.w + ',' + f.h).join(';') + '|' + lay.band.y }, { mask: wand });   /* v154: Licht aus pxl */
+    litG.globalCompositeOperation = 'copy'; litG.drawImage(cv, 0, 0); litG.globalCompositeOperation = 'destination-in'; litG.drawImage(bandC, 0, 0); litG.globalCompositeOperation = 'source-over';
+    g2.clearRect(0, 0, W, H); g2.drawImage(litC, 0, 0);
+    leute(dt);
   }
   // ---------- Himmel ----------
   function himmelMalen(t, s, dt) {
@@ -165,7 +172,7 @@ const LEITRAUM = (() => {
   }
   // ---------- Wer ab und zu vorbeikommt ----------
   function leute(dt) {
-    const g0 = g; g = g2; g.clearRect(0, 0, W, H);
+    const g0 = g; g = g2;
     try { leute0(dt); } finally { g = g0; }
   }
   function leute0(dt) {

@@ -156,6 +156,7 @@ function doPost(e) {
       if (allesAusgebaut_(st0) && st0.gears) {   // alles ausgebaut: übrige Zahnräder verfallen (auch für alte Spielstände)
         const frei = sperre_(who.user.tag, 10000); if (frei) { try { st0.gears = 0; speichereStand_(who.user.tag, st0); } finally { frei(); } }
       }
+      merkeAnmeldung_(who.user.tag);   // v166: Spalten „Zuletzt angemeldet“ und „Anmeldungen“
       return json_(antwort_(who.user, st0, ctx0));
     }
     if (action === 'rangliste') return json_(rangliste_(who.user, snapshot_(), req.klasse));   // nur lesen
@@ -518,9 +519,34 @@ function standBlatt_() {
   let sh = ss.getSheetByName('Spielstaende');
   if (!sh) {
     sh = ss.insertSheet('Spielstaende');
-    sh.getRange(1, 1, 1, 3).setValues([['Gamertag', 'Spielstand (nicht von Hand ändern)', 'Zuletzt gespeichert']]).setFontWeight('bold');
+    sh.getRange(1, 1, 1, 5).setValues([['Gamertag', 'Spielstand (nicht von Hand ändern)', 'Zuletzt gespeichert', 'Zuletzt angemeldet', 'Anmeldungen']]).setFontWeight('bold');
   }
   return (MEMO_.standBlatt = sh);
+}
+
+// v166: bei jedem Spielstart Zeitpunkt und Anzahl in Spalte D und E vermerken (nur bestehende Zeilen; neue Zeilen setzt speichereStand_).
+// Darf die Anmeldung nie verhindern, deshalb alles in try/catch.
+function merkeAnmeldung_(tag) {
+  try {
+    const sh = standBlatt_(), row = MEMO_['row_' + tag];
+    kopfSpalten_(sh);
+    if (!row) return;
+    const r = sh.getRange(row, 4, 1, 2), n = Number(r.getValues()[0][1]) || 0;
+    r.setValues([[new Date(), n + 1]]);
+  } catch (e) {}
+}
+
+// v166: Überschriften der neuen Spalten anlegen und das leere Start-Tabellenblatt entfernen (höchstens alle 6 Stunden geprüft)
+function kopfSpalten_(sh) {
+  const cache = CacheService.getScriptCache();
+  if (cache.get('kopf166')) return;
+  if (sh.getRange(1, 4).getValue() !== 'Zuletzt angemeldet') {
+    sh.getRange(1, 4, 1, 2).setValues([['Zuletzt angemeldet', 'Anmeldungen']]).setFontWeight('bold');
+    sh.getRange('D2:D').setNumberFormat('dd.MM.yyyy HH:mm');
+  }
+  const ss = SpreadsheetApp.getActive(), leer = ss.getSheetByName('Tabellenblatt1');
+  if (leer && leer.getLastRow() === 0 && leer.getLastColumn() === 0 && ss.getSheets().length > 1) ss.deleteSheet(leer);
+  cache.put('kopf166', '1', 21600);
 }
 
 // Zeile eines Spielers: zuerst die gemerkte Zeile prüfen (ein Lesezugriff), nur wenn sie nicht passt, die Spalte durchsuchen
@@ -551,7 +577,7 @@ function speichereStand_(tag, state) {
     const lock = LockService.getScriptLock(); lock.waitLock(25000);
     try {
       const z = standZeile_(sh, tag); row = z ? z.row : sh.getLastRow() + 1;
-      sh.getRange(row, 1, 1, 3).setValues([[tag, JSON.stringify(state), new Date()]]);
+      sh.getRange(row, 1, 1, 5).setValues([[tag, JSON.stringify(state), new Date(), new Date(), 1]]);   // v166: erste Anmeldung gleich mitzählen
       CacheService.getScriptCache().put('row_' + tag, String(row), 21600); MEMO_['row_' + tag] = row;
     } finally { lock.releaseLock(); }
     return;
