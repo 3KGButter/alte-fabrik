@@ -372,7 +372,7 @@ html.leitmodus, html.leitmodus body { background: #141826; overflow: hidden; }
 .lplatz { flex: none; width: 2em; height: 1.7em; display: grid; place-items: center; background: #1d4a3f; color: var(--l-glow); border-radius: 2px; font-weight: 600; }
 .lp1 .lplatz { background: #e0b23c; color: #3b2415; } .lp2 .lplatz { background: #b9c4d0; color: #1b2631; } .lp3 .lplatz { background: #c07a3e; color: #2b1906; }
 .lp1 .ltag, .lp2 .ltag, .lp3 .ltag { color: #fff1d2; }
-.ltag { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ltag { flex: 1 .1 auto; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lkl { flex: none; padding: 0 .5em; border: 2px solid var(--kf); color: var(--kf); border-radius: 3px; font-size: .85em; }
 .llv { flex: none; width: 3.6em; color: var(--l-amber); }
 .lstufe { flex: 0 1 12em; color: var(--l-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9em; }
@@ -385,22 +385,22 @@ html.leitmodus, html.leitmodus body { background: #141826; overflow: hidden; }
 .lspalten { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: clamp(14px, 3vw, 48px); }
 .lkl li { font-size: 1.12em; padding: .06em .4em; }
 .lspalten .lliste { display: grid; grid-template-rows: repeat(var(--rows, 15), minmax(0, 1fr)); grid-template-columns: minmax(0, 1fr); align-content: stretch; justify-content: stretch; }
-.lnext { flex: none; width: 4.5em; height: .6em; background: #0a1a16; border: 1px solid var(--l-line); }
+.lnext { flex: 0 10 4.5em; min-width: 1.6em; height: .6em; background: #0a1a16; border: 1px solid var(--l-line); }
 .lnext i { display: block; height: 100%; background: var(--l-dim); }
 .lklkopf { display: flex; flex-wrap: wrap; gap: .4em 1.6em; padding: 0 0 .5em; margin-bottom: .3em; border-bottom: 3px solid var(--kf); color: #fff1d2; font-size: 1.05em; }
 .lklhint { margin-left: auto; color: var(--l-dim); font-size: .8em; align-self: center; }
 .llevel li { gap: .7em; }
 .lstep { flex: none; width: 2.2em; height: 1.6em; display: grid; place-items: center; background: color-mix(in srgb, var(--l-amber) calc(20% + var(--st) * 4.5%), #1d4a3f); color: #1b1408; font-weight: 600; border-radius: 2px; }
-.lstufe2 { flex: 1; min-width: 0; color: #fff1d2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lstufe2 { flex: 1 .1 auto; min-width: 0; color: #fff1d2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lstufe2 em { color: var(--l-dim); font-style: normal; }
-.lab { flex: none; width: 7.5em; text-align: right; color: var(--l-amber); font-variant-numeric: tabular-nums; }
-.lanz { flex: none; width: 6.5em; text-align: right; color: var(--l-dim); font-size: .85em; } .lanz.null { opacity: .5; }
+.lab { flex: 0 3 7.5em; min-width: 5.6em; white-space: nowrap; text-align: right; color: var(--l-amber); font-variant-numeric: tabular-nums; }
+.lanz { flex: 0 8 6.5em; min-width: 4.4em; white-space: nowrap; text-align: right; color: var(--l-dim); font-size: .85em; } .lanz.null { opacity: .5; }
 .lleer { margin: auto; text-align: center; color: var(--l-dim); }
 /* Produktionszähler */
-.lzaehl { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(14px, 4vh, 50px); }
+.lzaehl { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(14px, 4vh, 50px); container-type: inline-size; min-width: 0; }   /* v168: Ziffern richten sich nach der Breite der Tafel */
 .lzlabel { font-size: 1.4em; color: var(--l-dim); letter-spacing: .05em; }
 .lwerk { display: flex; align-items: flex-end; gap: clamp(4px, .6vw, 10px); }
-.lziff { display: grid; place-items: center; width: 1.05em; height: 1.45em; font-size: clamp(48px, 13vh, 170px); line-height: 1; font-weight: 600; color: #1b1408; background: linear-gradient(#fff4d8 0 48%, #e9dcb8 52%); border: 4px solid #3b2415; border-radius: 6px; box-shadow: inset 0 -6px 0 #0002, 0 6px 0 #0009; font-variant-numeric: tabular-nums; }
+.lziff { display: grid; place-items: center; width: 1.05em; height: 1.45em; font-size: clamp(28px, min(13vh, calc(96cqw / var(--z, 6) / 1.16)), 170px); line-height: 1; font-weight: 600; color: #1b1408; background: linear-gradient(#fff4d8 0 48%, #e9dcb8 52%); border: 4px solid #3b2415; border-radius: 6px; box-shadow: inset 0 -6px 0 #0002, 0 6px 0 #0009; font-variant-numeric: tabular-nums; }
 .lpunkt { font-size: clamp(40px, 10vh, 130px); line-height: 1; color: var(--l-brass3); }
 .lkacheln { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(8px, 1.6vw, 26px); width: min(100%, 1400px); }
 .lkachel { display: flex; flex-direction: column; align-items: center; padding: .6em .4em; background: #0a1a16aa; border: 2px solid var(--l-line); border-radius: 4px; }
@@ -423,16 +423,21 @@ html.leitmodus, html.leitmodus body { background: #141826; overflow: hidden; }
 .lbadge { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25em; padding: .5em; background: #0a1a16aa; border: 2px solid var(--l-line); border-radius: 4px; text-align: center; min-height: 0; }
 .lbadge img { height: clamp(48px, 13vh, 150px); width: auto; image-rendering: pixelated; filter: drop-shadow(0 4px 0 #0008); }
 .lbadge.gold { border-color: #a07a2a; } .lbadge.silber { border-color: #7d8a96; } .lbadge.bronze { border-color: #8a5a32; }
-.lbname { color: #fff1d2; font-size: .95em; line-height: 1.15; }
+.lbname { color: #fff1d2; font-size: .95em; line-height: 1.15; min-width: 0; max-width: 100%; overflow: hidden; hyphens: auto; }   /* v168: lange Namen werden per einpassen() kleiner */
 .lbzahl { font-size: 2em; color: var(--l-amber); font-weight: 600; line-height: 1; }
 .lbzahl small { font-size: .45em; color: var(--l-dim); font-weight: 400; margin-left: .3em; }
 .lbquote { width: 80%; height: .5em; background: #0a1a16; border: 1px solid var(--l-line); }
 .lbquote i { display: block; height: 100%; background: var(--l-dim); }
 /* Hochformat / kleine Bildschirme */
 @media (max-width: 900px), (orientation: portrait) {
+  /* v168: Hall of Fame im Hochformat: feste Spalten, Ränge nebeneinander statt Überlauf nach rechts */
+  .ltop { width: 100%; } .ltop li { font-size: 1.15em; gap: .5em; } .ltop .lplatz { width: 1.9em; } .ltop .ltag { flex: 1 1 0; min-width: 0; } .ltop .lkl { flex: none; min-width: 0; width: 3.4em; padding: 0; text-align: center; font-size: .85em; }
+  .ltop .llv { flex: none; width: 3.2em; white-space: nowrap; } .ltop .lxp { flex: none; min-width: 0; width: 5em; white-space: nowrap; text-align: right; font-size: .9em; } .ltop .lstufe { display: none; }
   .lhead { grid-template-columns: 1fr auto; } .lseite { grid-column: 1 / -1; grid-row: 2; font-size: 1.4em; } .lstand { display: none; }
   .lcharts { grid-template-columns: 1fr; } .lbadges { grid-template-columns: repeat(2, 1fr); grid-template-rows: none; overflow: auto; }
-  .lkacheln { grid-template-columns: repeat(2, 1fr); } .lspalten { grid-auto-flow: row; overflow: auto; } .lstufe, .lklhint { display: none; }
+  .lkacheln { grid-template-columns: repeat(2, 1fr); }
+  /* v168: im Hochformat eine durchgehende Liste ohne Lücke; Zeilen teilen sich die Höhe, werden aber nie niedriger als ihr Inhalt */
+  .lspalten { display: flex; flex-direction: column; gap: 0; overflow: auto; } .lspalten .lliste { display: contents; } .lspalten .lliste li { flex: 1 1 0; min-height: min-content; padding-top: .05em; padding-bottom: .05em; font-size: .84em; } .lspalten .lplatz { height: 1.35em; } .lstufe, .lklhint { display: none; }
 }
 
 /* Lizenzen im Menü: aufklappbar */
@@ -493,14 +498,15 @@ html.leitmodus, html.leitmodus body { background: #141826; overflow: hidden; }
   /* Klassenliste und Levelstufen: eine durchgehende Liste statt zweier gequetschter Spalten */
   .lspalten { display: block; overflow: visible; }
   .lspalten .lliste { display: block; }
+  .lspalten .lliste li { font-size: 1em; padding-top: .34em; padding-bottom: .34em; } .lspalten .lplatz { height: 1.7em; }   /* v168: Handy behält seine größeren, scrollbaren Zeilen */
   .lkl li { font-size: 1em; padding: .34em .3em; } .lkl .lnext { width: 3em; } .lkl .lxp { min-width: 3.2em; }
   .lklkopf { gap: .2em 1em; font-size: .95em; }
   .llevel li { align-items: flex-start; } .lweg { display: none; }
-  .lstufe2 { white-space: normal; overflow: visible; line-height: 1.15; align-self: center; } .lab { width: auto; min-width: 4.6em; } .lanz { width: 1.6em; font-size: 1em; }
+  .lstufe2 { white-space: normal; overflow: hidden; hyphens: auto; line-height: 1.15; align-self: center; } .llevel .lstufe2, .lkl .ltag { flex: 1 1 0; }   /* v168: auf dem Handy umbrechen bzw. kürzen, Zahlen bleiben im Bild */ .lab { width: auto; min-width: 4.6em; } .lanz { width: 1.6em; font-size: 1em; }
   /* Produktionszähler: Ziffern so groß, dass die ganze Zahl in die Breite passt */
   .lzaehl { justify-content: flex-start; gap: 14px; } .lzlabel { font-size: 1.1em; text-align: center; }
   .lwerk { gap: 3px; max-width: 100%; }
-  .lziff { font-size: min(13vh, calc((100vw - 84px) / var(--z, 6) / 1.2)); border-width: 3px; }
+  .lziff { border-width: 3px; }
   .lpunkt { font-size: min(9vh, calc((100vw - 84px) / var(--z, 6) / 1.9)); }
   .lkachel b { font-size: 1.7em; }
   /* Balkendiagramme: jedes mit eigener Höhe */
@@ -555,8 +561,8 @@ html.leitmodus, html.leitmodus body { background: #141826; overflow: hidden; }
 #loading { transition: opacity .35s; } #loading.weg { opacity: 0; pointer-events: none; }
 
 /* v164: Stand XP-Rechner und Spielversion unten links in der Reiterleiste; Reiter bleiben mittig */
-.lnav { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, max-content) minmax(0, 1fr) auto; }   /* v168: Reiter genau mittig, Stand links in der freien Spalte */
-.lnav .lstand { justify-self: start; align-self: center; padding: 0 6px; color: #9ba7c2; font-size: .8em; line-height: 1.2; white-space: pre; overflow: hidden; text-align: left; }
+.lnav { display: grid; grid-template-columns: auto 1fr minmax(0, max-content) 1fr auto; }   /* v168: der Stand links wird nie abgeschnitten, eher rücken die Reiter etwas nach rechts */   /* v168: Reiter genau mittig, Stand links in der freien Spalte */
+.lnav .lstand { justify-self: start; align-self: center; padding: 0 6px; color: #9ba7c2; font-size: .8em; line-height: 1.2; white-space: pre; min-width: max-content; text-align: left; }
 .lnav .lchips { min-width: 0; grid-column: 3; } .lnav .lstand { grid-column: 2; } .lnav #lZur { grid-column: 1; } .lnav #lVor { grid-column: 5; }
 @media (max-width: 900px), (orientation: portrait) { .lnav { grid-template-columns: auto minmax(0, 1fr) auto; } .lnav .lchips { grid-column: 2; } .lnav #lVor { grid-column: 3; } }
 
@@ -575,7 +581,7 @@ html.leitmodus, html.leitmodus body { background: #141826; overflow: hidden; }
 .lloks { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--n), 1fr); padding-top: 1.4vh; }
 .llok { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; padding: 0 4%; }
 .llokname { font-size: 1.3em; color: var(--kf); white-space: nowrap; margin-bottom: .4vh; }
-.llokbild { flex: 0 1 auto; width: 100%; max-width: 320px; aspect-ratio: 64 / 57; background-repeat: no-repeat; image-rendering: pixelated; }
+.llokbild { flex: none; width: var(--bw); aspect-ratio: 64 / 57; background-repeat: no-repeat; image-rendering: pixelated; }
 .llokbild.fertig { filter: drop-shadow(0 0 10px #ffdc8c55); }
 /* v168: fertige Lok fährt: Räder, Stangen und Dampf aus den Fahrbildern hinten im Streifen, die Schwellen laufen passend zur Radumdrehung mit */
 .llokbild.fertig, .lokpanbild.fertig { animation: lokrauch 2.4s steps(12) infinite; }
@@ -583,8 +589,9 @@ html.leitmodus, html.leitmodus body { background: #141826; overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .llokbild.fertig, .lokpanbild.fertig { animation: none; } }
 /* v168: Zahlen über den Balken alle in einer Zeile oben, damit der Falz sie nie schneidet */
 .lvgl .lbarval { position: absolute; top: 0; left: 0; right: 0; text-align: center; }
-.llok { container-type: inline-size; }
-.lgleis { --p: calc(min(100cqw, 320px) / 64); align-self: stretch; position: relative; height: 5px; background: #8f899a; border-top: 2px solid #cdc8d4; margin-bottom: calc(.8vh + var(--p) * 2); }
+.llok { container-type: size; min-height: 0; }   /* v168: Loks passen sich auch der Höhe an, damit Name und % nie abgeschnitten werden */
+.llokbild, .lgleis { --bw: min(100cqw, 320px, calc((100cqh - 3.9em - 26px) * 64 / 57)); }
+.lgleis { --p: calc(var(--bw) / 64); align-self: stretch; position: relative; height: 5px; background: #8f899a; border-top: 2px solid #cdc8d4; margin-bottom: calc(.8vh + var(--p) * 2); }
 .lgleis::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: calc(var(--p) * 2); background: repeating-linear-gradient(90deg, #5d2e24 0 calc(var(--p) * 3), transparent calc(var(--p) * 3) calc(var(--p) * 6)); background-size: calc(var(--p) * 6) 100%;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); }
 .lgleis.faehrt::after { animation: schwelle .52s linear infinite; }   /* 6 Bildpixel je Takt: passt zum Radumfang (2π·4,4 px je 2,4 s) */
@@ -594,7 +601,7 @@ html.leitmodus, html.leitmodus body { background: #141826; overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .lgleis.faehrt::after, .lokpangleis.faehrt { animation: none; } }
 .llokpz { font-size: 1.2em; color: #fff1d2; font-variant-numeric: tabular-nums; }
 @media (max-width: 900px), (orientation: portrait) {
-  .lflapwin { flex: none; height: 34vh; padding: .4em .5em .3em; } .lloks { flex: none; padding: 2vh 0; } .llokname { font-size: 1em; margin-bottom: .6vh; } .llokpz { font-size: .95em; }
+  .lflapwin { flex: none; height: 34vh; padding: .4em .5em .3em; } .lloks { flex: 1; min-height: 0; padding: 2vh 0; } .llokname { font-size: 1em; margin-bottom: .6vh; } .llokpz { font-size: .95em; }
 }
 /* v168: Klassen-Lok im Infofeld */
 .lokpanbild { width: 100%; max-width: 240px; aspect-ratio: 48 / 40; margin: 6px auto 8px; background-repeat: no-repeat; image-rendering: pixelated; }
@@ -604,3 +611,10 @@ html.leitmodus, html.leitmodus body { background: #141826; overflow: hidden; }
 .lokpanstufen i { height: 8px; border-radius: 2px; background: #d8d3c6; }
 .lokpanstufen i.an { background: #c8484e; }
 .lokpanzahl { margin: 0 0 6px; } .lokpanschnitt { font-size: .9em; color: #6a6470; }
+/* v168: schmale Listenspalten (z. B. iPad mini quer): Zusatzwörter weg, Abstände kleiner, damit Namen ganz bleiben */
+.lspalten .lliste { container-type: inline-size; }
+@container (max-width: 440px) {
+  .lliste li { gap: .45em; padding-left: .25em; padding-right: .25em; }
+  .lweg { display: none; } .lanz { flex-basis: 2.6em; min-width: 2.2em; } .lab { min-width: 4.4em; flex-basis: 5.5em; }
+  .lnext { min-width: 1em; }
+}

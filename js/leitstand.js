@@ -130,11 +130,19 @@ const LEITSTAND = (() => {
     const box = root.querySelector('#lChips'); setTimeout(() => { const on = box.querySelector('.lchip.on'); if (on && box.scrollWidth > box.clientWidth) box.scrollLeft = on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2; }, 0);   /* schmale Bildschirme: der aktive Reiter rückt in die Mitte der Leiste */
     box.innerHTML = pages.map((p, i) => `<button class="lchip${i === idx ? ' on' : ''}${p.id.startsWith('kl:') ? ' kl' : ''}" data-i="${i}" role="tab" aria-selected="${i === idx}"${p.id.startsWith('kl:') ? ` style="--kf:${klFarbe(p.id.slice(3))}"` : ''}>${esc(p.kurz)}</button>`).join('');
   }
+  /* v168: Namen und Stufen, die nicht in ihre Spalte passen, werden kleiner geschrieben statt mit „…“ abgeschnitten (bis 60 %) */
+  const textB = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().width; }, zuBreit = e => getComputedStyle(e).whiteSpace === 'nowrap' ? textB(e) > e.getBoundingClientRect().width - .5 : e.scrollWidth > e.clientWidth + 1;   /* genau messen: scrollWidth rundet */
+  function einpassen(sch) {   /* gleiche Schriftgröße für alle Namen einer Liste, damit es ruhig aussieht; höchstens auf 70 % verkleinern */
+    const gr = new Map(); (sch || root).querySelectorAll('.ltag, .lstufe, .lstufe2, .llokname, .lbname').forEach(e => { e.style.fontSize = ''; const k = e.closest('ol, .lbadges, .lloks') || e.parentElement; if (!gr.has(k)) gr.set(k, []); gr.get(k).push(e); });
+    gr.forEach(L => { const f0 = L.map(e => parseFloat(getComputedStyle(e).fontSize)), sichtbar = L.filter(e => e.clientWidth);
+      let f = Math.max(.7, Math.min(1, ...sichtbar.map(e => getComputedStyle(e).whiteSpace === 'nowrap' ? (e.getBoundingClientRect().width - 1) / textB(e) : e.scrollWidth > e.clientWidth + 1 ? .97 : 1)));
+      for (let n = 0; n < 12 && f < 1; n++) { L.forEach((e, i) => { e.style.fontSize = (f0[i] * f) + 'px'; }); if (!sichtbar.some(zuBreit) || f <= .7) break; f = Math.max(.7, f - .03); } }); }
   function zeigen(richtung) {
     const pg = pages[idx], sch = root.querySelector('#lSchirm');
     fallblatt(root.querySelector('#lSeite'), pg.titel);
     sch.innerHTML = `<section class="ltafel t-${pg.id.replace(/[^a-z]/g, '')}${richtung ? (richtung > 0 ? ' von-rechts' : ' von-links') : ''}">${seiteHtml(pg)}</section>`;
     chips();
+    einpassen(sch);
     if (pg.id === 'zaehler') hochzaehlen(sch);
     if (pg.id === 'level') kletterer(sch);
     clearInterval(slideTimer); if (pg.id === 'vergleich') diagrammWechsel(sch);
@@ -175,7 +183,7 @@ const LEITSTAND = (() => {
     const frei = drei ? head.clientWidth - 2 * Math.max(re.scrollWidth, li.scrollWidth) - 2 * 12 - 8 : head.clientWidth - 8;
     const gr = parseFloat(getComputedStyle(el).fontSize), noetig = fbN * 1.0 * gr;
     if (noetig > frei && frei > 0) el.style.fontSize = Math.max(9, gr * frei / noetig) + 'px'; }
-  window.addEventListener('resize', () => { const el = root && root.querySelector('#lSeite'); if (el) passen(el); });
+  window.addEventListener('resize', () => { const el = root && root.querySelector('#lSeite'); if (el) passen(el); if (root) einpassen(root.querySelector('#lSchirm')); });
   function fallblatt(el, text) {
     el.setAttribute('aria-label', text); clearInterval(fallTimer);
     const N = Math.max(...pages.map(p => p.titel.length), text.length);
