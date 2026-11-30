@@ -47,7 +47,11 @@ window.MockServer = (() => {
 
   function ctx() {
     const quests = QUESTS.map((q, i) => Object.assign({}, q, { done: done(q, i) }));
-    return kontextAusQuests_(quests, profile, new Date().toISOString());
+    const c = kontextAusQuests_(quests, profile, new Date().toISOString());
+    const lq = new URLSearchParams(location.search).get('lok');   /* v168: ?lok=… setzt den Klassendurchschnitt für Tests, sonst zählt der eigene Stand */
+    let lt = null; try { lt = localStorage.getItem(KEY + '_lok'); } catch (e) {}
+    c.lok = lokWerte_(lq !== null ? Number(lq) : lt !== null ? Number(lt) || 0 : 0, 'Vorschau');   /* Vorschau: eigener Zähler (Knopf „Klassen-Lok“), unabhängig vom Mebis-Stand */
+    return c;
   }
   function load(c) { let s = null; try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} return bauFertig_(migriere_(s, c), Date.now() + offset); }   /* fällige Bauten fertigstellen wie auf dem Server */
   function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); localStorage.setItem(KEY + '_off', String(offset)); } catch (e) {} }
@@ -75,6 +79,8 @@ window.MockServer = (() => {
       if (String(req.tag).toLowerCase() === 'demo') { const kl = ['11T1', '11T2', '11T3', '11T4'].indexOf(req.klasse) >= 0 ? req.klasse : '11T1'; return { ok: true, lehrer: true, klassen: ['11T1', '11T2', '11T3', '11T4'], klasse: kl, liste: mk(kl) }; }
       const all = mk('11T1', req.tag); return { ok: true, klasse: '11T1', liste: all.slice(0, 5), ich: all.find(e => e.tag === req.tag), gesamt: all.length };
     }
+    if (req.action === 'mockLokTag') { delete state.lokTag; save(state); return Object.assign(answer(state, c), { msg: 'Das Lok-Geschenk liegt wieder bereit.' }); }   /* v168 */
+    if (req.action === 'mockLok') { let v = 0; try { v = Number(localStorage.getItem(KEY + '_lok')) || 0; } catch (e) {} const sch = REGELN.lok.ziel / REGELN.lok.stufen; v = v >= REGELN.lok.ziel - 1e-6 ? 0 : Math.round((v + sch) * 10) / 10; try { localStorage.setItem(KEY + '_lok', String(v)); } catch (e) {} const c2 = ctx(); return Object.assign(answer(state, c2), { msg: `Klassen-Lok: Ø ${String(v).replace('.', ',')} Quests (Stufe ${c2.lok.stufe} von 5)` }); }   /* v168: Vorschau – Klassen-Lok durchschalten */
     if (req.action === 'mockStamps') { state.stamps = (state.stamps || 0) + 10; save(state); return Object.assign(answer(state, c), { msg: '+10 Stempel' }); }
     if (req.action === 'mockRich') { state.gears = (state.gears || 0) + 500; save(state); return Object.assign(answer(state, c), { msg: '+500 Zahnräder' }); }
     const res = aktion_(req.action, req, state, c, Date.now() + offset);

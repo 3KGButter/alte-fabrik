@@ -60,6 +60,7 @@ const SCENE = (() => {
   /* Fahne im Wind (v137): Mast und Tuch getrennt; bei Regen weht das Tuch nach links (wie die Tropfen fallen), bei Gewitter schwankt auch der Mast */
   const FPOLE = ART.buildSprite(DECO.fahne.map(r => r.replace(/[PQE]/g, '.'))), FLAGL = ART.buildSprite(DECO.fahne.slice(0, 5).map(r => r.slice(1).split('').reverse().join('')));
   DS.kirschbaum = SPR.cherryTree;
+  const PFLANZE = { kirschbaum: 1, blumen: 1 };   /* v168: bekommen das wetter- und sonnenabhängige Baumlicht */
   const PETALS = [], CATST = {}, PINE_T = { c: mk(SPR.pineM.c.width, SPR.pineM.c.height), k: '' }; ART.onRestore(() => { PINE_T.k = ''; });   // getönte Tanne nur neu berechnen, wenn sich das Licht ändert   // fallende Kirschblüten
   // Vogel am Vogelhaus: fliegt ab und zu an, pickt auf dem Dach, fliegt weiter
   function bird(g, x, y, flap, peck, f) {   // f = 1: schaut nach links, -1: nach rechts
@@ -133,7 +134,7 @@ const SCENE = (() => {
   const CAT = ART.buildSprite(['i...i..', 'ijjji..', 'jAjAj.j', 'jjjjjjj', '.j.j.j.']);
   Object.assign(DS, { turm: TOWER, stapler: FORK, kran: CRANE, statue: STATUE }); Object.defineProperty(DS, 'katze', { get: () => ART.robocat(1).sit[1], enumerable: true });   // Vorschaubilder im Katalog (Katze erst bei Bedarf)
   // Deko-Plätze: hinten am Gehweg und vorne auf dem Grünstreifen (Tiefe)
-  const SLOTS = [[18, G + 13], [152, G + 14], [236, G + 15], [306, G + 20], [12, 147], [70, 151], [158, 151], [236, 151], [306, 150], [362, 148]].map(([x, b]) => ({ x, b }));
+  const SLOTS = [[18, G + 13], [152, G + 14], [236, G + 15], [306, G + 20], [12, 147], [70, 151], [158, 151], [236, 151], [306, 150], [374, 150]].map(([x, b]) => ({ x, b }));   /* v168: rechter Platz ein Stück nach rechts (Teich ist nach unten gerückt) */
   // Steg: Bohlen mit Fugen und Glanzkante, Querbalken, Pfähle mit Eisenringen; Ruderboot mit Rudern
   const STEG = ART.buildSprite((() => { const g = ART.Grid(52, 14);
     g.rect(0, 0, 52, 1, 'f'); for (let x = 0; x < 52; x++) { g.set(x, 1, x % 5 === 4 ? 'c' : 'e'); g.set(x, 2, x % 5 === 4 ? 'c' : (x % 5 === 0 ? 'e' : 'd')); }
@@ -250,17 +251,23 @@ const SCENE = (() => {
     for (let yy = -3; yy <= 3; yy++) for (let xx = -3; xx <= 1; xx++) { const d = xx * xx + yy * yy; if (d <= 11) R(g, x + 12 + xx, b - 4 + yy, 1, 1, d > 6 ? '#3e2731' : '#5c3a2e'); }
     R(g, x - 15, b - 4, 4, 3, '#3e2731'); R(g, x - 14, b - 4, 2, 1, '#a5703f'); R(g, x + 2, b - 2, 3, 2, '#6b6672'); R(g, x - 6, b - 1, 2, 1, '#8f8a92');
   }
-  let SL = null, MEI = null, KS = {}; const YM = {}, KR = {}, NB = {}, DK = {}, VG = {}, RB = {}, FK = {}, OW = { p: 0 }, PC = mk(W, H), PG = PC.getContext('2d'); const FRONTS = [], CONE = mk(W, H), CG = CONE.getContext('2d');   /* Lichtkegel getrennt zeichnen, damit Gebäude davor ihn verdecken */
+  let SL = null, MEI = null, KS = {}; const YM = {}, KR = {}, NB = {}, DK = {}, VG = {}, RB = {}, FK = {}, OW = { p: 0 }, PC = mk(W, H), PG = PC.getContext('2d'); const FRONTS = [], CONE = mk(W, H), CG = CONE.getContext('2d'), WFC = mk(W, H), WFG = WFC.getContext('2d');   /* Lichtkegel getrennt zeichnen, damit Gebäude davor ihn verdecken */
   // state: { b: {id: 'ruin'|'ok'|'locked'}, golem, running: {id: n}, truck: Anzahl Kisten, owned, placed, marks }
   /* Regen (v134): feste Tropfenbahnen, Ringe auf dem Wasser, Spritzer auf den Wegen */
   const RIP = [], CALM = ART.CALM;   /* Regen (v134): Ringe auf dem Wasser, Spritzer auf den Wegen. Tropfen und Himmel zeichnet art.js */
   let GRD = null; const LMK = ART.mk(ART.W, ART.H), LMG = LMK.getContext('2d');   /* v154: Maske fürs Licht (alles außer Himmel) */
+  let LOKIMG = null, LOKT0 = null, LOKTAKT = -1;
+  const BL = { r: 0, o: 0 }, BLQ = () => Math.round(BL.r * 10) + ',' + Math.round(BL.o * 10);   /* gerundet, damit zwischengespeicherte Ebenen selten neu entstehen */   /* v168: Gewichte fürs Baumlicht (siehe yard) */
+  function baum(g, s, x, b) { const o = blit(g, s, x, b), V = ART.lichtVar(s), a = g.globalAlpha;
+    if (BL.r > .01) { g.globalAlpha = a * BL.r; blit(g, V.r, x, b); } if (BL.o > .01) { g.globalAlpha = a * BL.o; blit(g, V.o, x, b); } g.globalAlpha = a; return o; }   /* v168: Bilder der Klassen-Lok und des Haltepunkts (aus lok.js) */
   function yard(ctx, st, t, time, dt) {
     const wx = st.wx || { rain: 0, storm: 0 }, rn = wx.rain, stm = wx.storm, cl = wx.cloud === undefined ? rn : wx.cloud, wet = cl > .75, gew = stm > .25;   /* cl: Wolkendecke (zieht vor dem Regen auf); wet: Himmel fast zu, alle gehen ins Trockene; gew: Gewitter */
     const k = ART.wetK(skyAt(t), cl, stm), n = k.night, work = n < .55, workC = work && !gew, lunch = t > .45 && t < .52 && n < .2 && !wet, nightW = n > .6;   /* Tagesablauf draußen: Schicht, Mittagspause, Nachtruhe */
+    if (typeof LICHT !== 'undefined') { const [za, zb, zf] = LICHT.zeitGewicht(t), sx = LICHT.HOF[za].sonne[0] * (1 - zf) + LICHT.HOF[zb].sonne[0] * zf, sm = q => { q = Math.max(0, Math.min(1, q)); return q * q * (3 - 2 * q); };
+      BL.r = sm((sx - 220) / 160); BL.o = sm((Math.max(cl, wx.fog || 0) - .35) / .4); }   /* v168: Baumlicht: Sonne rechts → gespiegelte Schattierung, bedeckt/Nebel → ohne Seitenlicht */
     const bd = backdrop(sc, k, G + 2, time, t), sunPos = cl > .4 ? null : bd.sunPos, moonPos = cl > .4 ? null : bd.moonPos;   /* bei Regen kein Glitzern von Sonne und Mond auf dem Wasser */
     const flash = ART.wetterHimmel(sc, k, wx, G + 2, time);   /* Wolkendecke, Regenwolken, Blitz und Donner (gemeinsam mit den Hallenfenstern, art.js) */
-    sc.drawImage(GRD = ART.cachedLayer('ground', H, ART.kq(k.grass, k.bot, k.tree, k.water, k.shore, k.night, k.tint), g => ground(g, k, g2 => { const tk = k.tint.map(v => Math.round(v * 20)).join(','); if (PINE_T.k !== tk) { PINE_T.k = tk; const pg = PINE_T.c.getContext('2d'); pg.clearRect(0, 0, PINE_T.c.width, PINE_T.c.height); pg.drawImage(SPR.pineM.c, 0, 0); tint(pg, PINE_T.c.width, PINE_T.c.height, k.tint); } const pc = PINE_T.c; blit(g2, Object.assign({}, SPR.pineM, { c: pc }), 320, hillH[320] - 2); })), 0, 0);   // Tanne hinter Treppe und Geländer, tiefer gesetzt (kurzer Stamm)   /* Boden aus dem Zwischenbild */
+    sc.drawImage(GRD = ART.cachedLayer('ground', H, ART.kq(k.grass, k.bot, k.tree, k.water, k.shore, k.night, k.tint, BLQ()), g => ground(g, k, g2 => { const tk = k.tint.map(v => Math.round(v * 20)).join(',') + '|' + BLQ(); if (PINE_T.k !== tk) { PINE_T.k = tk; const pg = PINE_T.c.getContext('2d'); pg.clearRect(0, 0, PINE_T.c.width, PINE_T.c.height); pg.drawImage(SPR.pineM.c, 0, 0); { const V = ART.lichtVar(SPR.pineM); pg.globalAlpha = Math.round(BL.r * 10) / 10; pg.drawImage(V.r.c, 0, 0); pg.globalAlpha = Math.round(BL.o * 10) / 10; pg.drawImage(V.o.c, 0, 0); pg.globalAlpha = 1; } tint(pg, PINE_T.c.width, PINE_T.c.height, k.tint); } const pc = PINE_T.c; blit(g2, Object.assign({}, SPR.pineM, { c: pc }), 320, hillH[320] - 2); })), 0, 0);   // Tanne hinter Treppe und Geländer, tiefer gesetzt (kurzer Stamm)   /* Boden aus dem Zwischenbild */
     {   // Geräusche im Werkshof: Vögel am Tag, Grillen in der Nacht, leises Wasserplätschern
       const day = t > .22 && t < .8 && n < .3 && cl < .3; if (day && Math.random() < dt * .28) SFX.play('chirp', { pan: Math.random() * 1.4 - .7, vol: .8, gap: .5 });
       SFX.hum('water', .07); if (n > .5) SFX.hum('crickets', (n - .5) * .17 * (1 - rn)); }   /* Fluss leise; nachts ein sanft schwellender Grillenteppich (bei Regen still). Bei Regen zwitschert nichts */
@@ -269,7 +276,7 @@ const SCENE = (() => {
     const add = (y, f) => D.push({ y, f });
     const watch = c => c.forEach((a, i) => { a.st = 'act'; a.act = (st.fw > 3 && (i + Math.floor(time * .8)) % 3 === 0) ? 'wave' : 'idle'; a.face = 226 - a.x >= 0 ? 1 : -1; a.t = Math.max(a.t, 4 + i); });   /* Feuerwerk: alle bleiben stehen, drehen sich zum Mecha, manche winken */
     // ---- hintere Reihe: Bäume, Kran, Gebäude ----
-    if (!st.owned.turm) blit(lc, SPR.pineL, 5, G + 1); blit(lc, SPR.pineM, 14, G + 1); 
+    if (!st.owned.turm) baum(lc, SPR.pineL, 5, G + 1); baum(lc, SPR.pineM, 14, G + 1); 
     for (const key in HIT) if (key.startsWith('fx_')) delete HIT[key];   // Einmal-Gegenstände: anklickbar zum Wegräumen
     const fx = (id, o, s2) => { HIT['fx_' + id] = { x: o.x, y: o.y, w: (s2 || o.s).w, h: (s2 || o.s).h, fixed: id }; };
     if (st.owned.kran) {   // Kran steht hinten, die Laubbäume davor
@@ -280,9 +287,9 @@ const SCENE = (() => {
       if (n > .3 && Math.sin(time * 2.4) > .2) { R(lc, o.x + 23, o.y, 2, 1, '#ff5a4a'); L.push({ x: o.x + 23, y: o.y, w: 2, h: 1, c: '#ff5a4a', fire: true }); }   /* Warnlicht oben auf dem Kran */   /* Kranmotor surrt beim Fahren */
       R(lc, kx - 2, o.y + 11, 5, 2, '#3b3f4a'); R(lc, kx - 2, o.y + 11, 5, 1, '#8f8a92'); R(lc, kx, o.y + 13, 1, hy - o.y - 13, '#3e2731');
       R(lc, kx - 1, hy, 3, 2, '#e8a83a'); R(lc, kx, hy + 2, 1, 2, '#4a4652'); R(lc, kx - 5, hy + 4, 11, 2, '#b8474b'); R(lc, kx - 5, hy + 4, 11, 1, '#e0705a'); }
-    blit(lc, SPR.cozyTree, 100, G + 1); blit(lc, SPR.cozyTree2, 141, G + 1); blit(lc, SPR.tallPine, 252, G + 1);   // hohe Tanne hinter dem Prüflabor
-    [[336, G - 3], [370, G - 2]].forEach(([x, b]) => { if (!(st.trophy && x === 370)) blit(lc, SPR.bush, x, b); });   // Büsche auf dem Grashang, nicht auf dem Weg
-    { const o = blit(lc, RANKB, 353, G - 1); HIT.rang = { x: o.x - 2, y: o.y - 2, w: o.s.w + 4, h: o.s.h + 4 }; L.push({ x: o.x + 7, y: o.y + 3, w: 3, h: 2, c: '#ffd56a', a: .5 }); }   // Bestenliste-Tafel am Hang: Klick öffnet die Rangliste
+    baum(lc, SPR.cozyTree, 100, G + 1); baum(lc, SPR.cozyTree2, 141, G + 1); baum(lc, SPR.tallPine, 252, G + 1);   // hohe Tanne hinter dem Prüflabor
+    [[324, G - 3], [370, G - 5]].forEach(([x, b]) => { if (!(st.trophy && x === 370)) baum(lc, SPR.bush, x, b); });   // Büsche auf dem Grashang, nicht auf dem Weg
+    { const o = blit(lc, RANKB, 343, G - 1);   /* v168: etwas nach links, rechts steht jetzt der Haltepunkt */ HIT.rang = { x: o.x - 1, y: o.y - 1, w: o.s.w + 2, h: o.s.h + 2 };   /* v168: Rahmen 1 px enger */ L.push({ x: o.x + 7, y: o.y + 3, w: 3, h: 2, c: '#ffd56a', a: .5 }); }   // Bestenliste-Tafel am Hang: Klick öffnet die Rangliste
     if (st.owned.turm) fx('turm', blit(lc, TOWER, POS.turm.x, G + 1, L));
     const order = ['tor', 'pfoertner', 'blechwerkstatt', 'maschinenhalle', 'prueflabor', 'kraftwerk'];
     const drawB = (id, p, s) => {
@@ -443,14 +450,51 @@ const SCENE = (() => {
         if (!fly && Math.random() < dt * .04) SFX.play('hoot', { pan: SFX.panX(ox), vol: .9, gap: 20 });   /* Eule ruft selten und leise */ } }
     // ---- Hof: feste Ausstattung ----
     [[92, G + 10], [338, G + 33]].forEach(([x, b]) =>   /* rechte Laterne am Wegknick unten (vorher stand dort oft der Mecha) */   /* knapp unterhalb des Wegs, die Arbeiter gehen dahinter vorbei */ add(b, () => { const o = blit(lc, LAMPPOST, x, b); L.push({ x: o.x + 2, y: o.y + 3, w: 3, h: 3, c: '#ffd56a', pool: { x, y: b + 2 } }); }));
-    [[SPR.leafy, 380, 151], [SPR.appleTree, 40, 152], [SPR.bush, 324, 151], [SPR.bush, 120, 136]].forEach(([sp, x, b]) => add(b, () => blit(lc, sp, x, b)));
+    [[SPR.appleTree, 40, 152], [SPR.bush, 324, 151], [SPR.bush, 120, 136]].forEach(([sp, x, b]) => add(b, () => baum(lc, sp, x, b)));
+    // v168: Haltepunkt der Klassen-Lok oben auf der Wiese rechts. Gesperrt (Schranke zu), bis die Klasse im Schnitt 20 Quests in Mebis erledigt hat;
+    // danach fährt die Lok regelmäßig vom rechten Rand ein, hält, pfeift, lässt Dampf ab und fährt wieder hinaus.
+    if (window.LOKBILD) { const LB = window.LOKBILD, gy = 135, lok = st.lok, fertig = !!(lok && lok.stufe >= 5);
+      if (!LOKIMG) { LOKIMG = { k: new Image(), h: new Image() }; LOKIMG.k.src = LB.klein.url; LOKIMG.h.src = LB.halt.url; }
+      HIT.lok = { x: 347, y: gy - 26, w: 36, h: 30 };   // ganzer Haltepunkt bis übers Dach
+      if (st.lokGeschenk) { HIT.lok = { x: 347, y: gy - 36, w: 36, h: 40 };   /* v168: Tagesgeschenk der fertigen Lok schwebt über dem Dach, bis es abgeholt ist */
+        add(gy + .1, () => { const bx = 366, by = gy - 33 + Math.round(Math.sin(time * 2.2)), gl = .5 + .5 * Math.sin(time * 3.1);
+          R(lc, bx - 1, by - 1, 10, 9, 'rgba(255,220,140,' + (.12 + .1 * gl).toFixed(2) + ')');
+          R(lc, bx, by + 2, 8, 5, '#8b6033'); R(lc, bx, by + 1, 8, 1, '#be9255'); R(lc, bx, by + 6, 8, 1, '#5d2e24'); R(lc, bx + 7, by + 2, 1, 4, '#5d2e24');   // Paket
+          R(lc, bx + 3, by + 1, 2, 6, '#e5bf80'); R(lc, bx, by + 3, 8, 1, '#e5bf80'); R(lc, bx + 4, by + 1, 1, 6, '#daac66');                                 // goldene Schleife
+          R(lc, bx + 1, by - 1, 2, 2, '#e5bf80'); R(lc, bx + 5, by - 1, 2, 2, '#e5bf80'); R(lc, bx + 3, by, 2, 1, '#f2dda9');
+          if (gl > .85) { R(lc, bx + 9, by - 2, 1, 1, '#fff5d6'); R(lc, bx - 2, by + 4, 1, 1, '#fff5d6'); }   // Funkeln
+        }); L.push({ x: 368, y: gy - 31, w: 4, h: 3, c: '#ffd56a', a: .35 }); }   // unterer Teil (Bahnsteig, Gleis); oben liegt die Bestenliste-Tafel
+      add(gy, () => { const I = LOKIMG, K = LB.klein;
+        if (I.h.complete) lc.drawImage(I.h, 352, gy - 24);
+        R(lc, 349, gy, 35, 1, '#a8b4bc'); R(lc, 349, gy + 1, 35, 1, '#332f3e'); for (let x = 349; x < 384; x += 4) R(lc, x, gy + 2, 2, 1, '#5d2e24');   // Gleis
+        R(lc, 346, gy - 3, 3, 3, '#95495a'); R(lc, 347, gy - 3, 1, 1, '#ec7377'); R(lc, 346, gy, 1, 1, '#332f3e'); R(lc, 348, gy, 1, 1, '#332f3e');   // Prellbock
+        if (!fertig) LOKT0 = null; else if (LOKT0 === null) LOKT0 = time;   // Takt beginnt, sobald die Lok fertig ist (beim Öffnen fährt sie gleich ein)
+        if (!fertig) { R(lc, 351, gy - 7, 1, 7, '#332f3e'); for (let x = 352; x < 374; x++) R(lc, x, gy - 6, 1, 1, Math.floor((x - 352) / 3) % 2 ? '#f0f0ec' : '#d04a52'); return; }   // Schranke zu
+        // alle 75 s: langsame Einfahrt mit deutlichem Bremsen, Halt, Ausfahrt mit spürbarem Anfahren (wie der Dampfer)
+        const P = 75, u = (time - LOKT0) % P, ein = 8, steh = 10, x0 = 349, x1 = 395;
+        let x = null, fahrt = false, dir = 0;
+        if (u < ein) { const q = u / ein; x = x1 + (x0 - x1) * (1 - Math.pow(1 - q, 3)); fahrt = true; dir = 1; }       // fährt nach links ein, Rauch weht nach rechts
+        else if (u < ein + steh) x = x0;
+        else if (u < 2 * ein + steh) { const q = (u - ein - steh) / ein; x = x0 + (x1 - x0) * q * q * q; fahrt = true; dir = -1; }   // fährt nach rechts aus, Rauch weht nach links
+        SFX.edge('lokBrems', u > ein - 2.4 && u < ein, 'lokBremse', { pan: SFX.panX(362), vol: .8 });   // Bremsen quietschen kurz vor dem Halt
+        SFX.edge('lokHalt', x === x0, 'lokPfiff', { pan: SFX.panX(360), vol: .8 });
+        SFX.edge('lokAb', fahrt && u > ein + steh, 'lokZisch', { pan: SFX.panX(370), vol: .6 });
+        if (x === null || !I.k.complete) return;
+        const fr = fahrt ? K.n + Math.floor((Math.abs(x - x1) / 2)) % K.fahr : K.n - 1, X = Math.round(x);
+        lc.save(); lc.translate(X + K.w, gy - K.h + 1); lc.scale(-1, 1); lc.drawImage(I.k, fr * K.w, 0, K.w, K.h, 0, 0, K.w, K.h); lc.restore();   // Lok schaut nach links
+        const sx = X + 13, sy = gy - K.h + 10;   // Schornstein oben
+        if (fahrt) { const takt = Math.floor(Math.abs(x - x1) / 5); if (takt !== LOKTAKT) { LOKTAKT = takt; if (sx < W) { ART.dampf(sx, sy, dir); SFX.play('lokTschuff', { pan: SFX.panX(sx), vol: .7 * Math.max(.25, Math.min(1, (W - sx + 12) / 30)) }); } } }   // Dampfstoß und Tschuff im Takt der Räder: schnell = dichter
+        else if (Math.random() < .06) ART.dampf(sx, sy, 0);   // im Stand steigt der Rauch ruhig auf
+        if (x === x0 && u < ein + 1.2 && Math.random() < .4) ART.dampf(X + 34, gy - 4, 1);   // Zischen an den Zylindern beim Halt
+      });
+    }
     // gekaufte Gegenstände
     SLOTS.forEach((sl, i) => {
       const it = st.placed && st.placed[i]; HIT['slot' + i] = { x: sl.x - 7, y: sl.b - 14, w: 15, h: 15, slot: i, item: it };
       const fahneWind = (cx, b) => { const x0 = Math.round(cx) - 5, y0 = Math.round(b) - 20, sw = (-.9 + Math.sin(time * 2.1) * .8 + Math.sin(time * 5.3) * .4) * stm * 1.5, off = r => Math.round(sw * Math.pow((21 - r) / 21, 2)), fx = x0 + off(1) - 7;
         for (let c = 0; c < 9; c++) { const dist = 8 - c, dy = Math.round(Math.sin(time * (7 + 5 * stm) - dist * .9) * (.6 + stm) * dist / 8); lc.drawImage(FLAGL.c, c, 0, 1, 7, fx + c, y0 + dy, 1, 7); }
         for (let r = 0; r < 21; r++) lc.drawImage(FPOLE.c, 0, r, 10, 1, x0 + off(r), y0 + r, 10, 1); return { x: x0 + 1, y: y0 + 1 }; };
-      if (it && DS[it]) add(sl.b, () => { const o = it === 'fahne' && rn > .3 ? fahneWind(sl.x, sl.b) : blit(lc, DS[it], sl.x, sl.b); if (it === 'laterne') L.push({ x: o.x + 2, y: o.y + 3, w: 3, h: 3, c: '#ffd56a', pool: { x: sl.x, y: sl.b + 1 } }); if (it === 'brunnen') { if (Math.random() < .4) puff(o.x + 9, o.y + 1, 'drop'); SFX.hum('fountain', .05, SFX.panX(sl.x));   /* leise im Hintergrund */ } if (it === 'lichter') DS[it].fire.forEach(f => L.push({ x: o.x + f.x - 1, y: o.y + f.y - 1, w: 1, h: 1, c: '#ffd56a', a: .3 + .7 * n }));
+      if (it && DS[it]) add(sl.b, () => { const o = it === 'fahne' && rn > .3 ? fahneWind(sl.x, sl.b) : (PFLANZE[it] ? baum(lc, DS[it], sl.x, sl.b) : blit(lc, DS[it], sl.x, sl.b)); if (it === 'laterne') L.push({ x: o.x + 2, y: o.y + 3, w: 3, h: 3, c: '#ffd56a', pool: { x: sl.x, y: sl.b + 1 } }); if (it === 'brunnen') { if (Math.random() < .4) puff(o.x + 9, o.y + 1, 'drop'); SFX.hum('fountain', .05, SFX.panX(sl.x));   /* leise im Hintergrund */ } if (it === 'lichter') DS[it].fire.forEach(f => L.push({ x: o.x + f.x - 1, y: o.y + f.y - 1, w: 1, h: 1, c: '#ffd56a', a: .3 + .7 * n }));
           if (it === 'kirschbaum') { if (Math.random() < dt * .7 && PETALS.length < 12) PETALS.push({ x: o.x + 3 + Math.random() * (o.s.w - 6), y: o.y + 3 + Math.random() * 12, g: sl.b - Math.random() * 3, p: Math.random() * 6, life: 0 });
             for (const q of PETALS) { if (q.y < q.g) { q.y += dt * 5; q.x += Math.sin(time * 2 + q.p) * dt * 4 + dt * 1.5; } else q.life += dt; lc.globalAlpha = Math.max(0, 1 - q.life / 3) * (1 - n * .5); R(lc, Math.round(q.x), Math.round(q.y), 1, 1, (Math.floor(time * 3 + q.p) % 2) ? '#f2a8c0' : '#fffaf0'); }
             lc.globalAlpha = 1; for (let j = PETALS.length - 1; j >= 0; j--) if (PETALS[j].life > 3) PETALS.splice(j, 1); }
@@ -481,7 +525,7 @@ const SCENE = (() => {
       add(G + 5, () => { WORKERS.draw(lc, rainOut ? c : cw, G + 4, time);   /* bei Regen sieht man die anderen hinauslaufen */ if (nt) { const a = c[0], fc = (a.st === 'walk' ? a.dir : a.face) || 1, lx = Math.round(a.x) + (fc > 0 ? 3 : -3), ly = G - 1 + (a.st === 'walk' && Math.floor(a.dist / 3) % 2 ? 1 : 0);   /* Laterne in der Hand */
         R(lc, lx, ly - 1, 1, 1, '#3e2731'); R(lc, lx, ly, 1, 2, '#ffd56a'); L.push({ x: lx, y: ly, w: 1, h: 2, c: '#ffd56a', fire: true, move: 1, laterne: 1, pool: { x: lx, y: G + 5 } }); if (a.st === 'walk' && Math.random() < dt * .12) SFX.play('lantern', { pan: SFX.panX(lx), vol: .6, gap: 5 }); } }); }
     // Spaziergänger unten auf der Uferpromenade: bleiben stehen, schauen aufs Wasser, gehen weiter
-    PROMC = null; ANG = null; if (spots.length > 1) { const ps = [{ x: 44, act: 'pier', face: 1 }, { x: 110, act: 'idle', face: 1 }, { x: 186, act: 'idle', face: -1 }, { x: 262, act: 'idle', face: 1 }, { x: 342, act: 'pond', face: -1 }];
+    PROMC = null; ANG = null; if (spots.length > 1) { const ps = [{ x: 44, act: 'pier', face: 1 }, { x: 110, act: 'idle', face: 1 }, { x: 186, act: 'idle', face: -1 }, { x: 262, act: 'idle', face: 1 }, { x: 360, act: 'pond', face: 1 }];
       const c2 = WORKERS.crew('prom', Math.max(1, Math.min(2, Math.ceil(nW / 2))), ps, 'small', 28, 372), ntP = nightW && st.fw === undefined, rainP = wet && st.fw === undefined;
       if (rainP) nightOnly(c2, () => [], 12, true);   /* Regen: Promenade leer, auch kein Angler */
       if (c2[0]) { if (ntP) c2[0].vn = 6; else delete c2[0].vn; }   /* v159: der Angler hat seine eigene Kleidung */
@@ -525,11 +569,14 @@ const SCENE = (() => {
     sc.globalAlpha = 1; PG.globalAlpha = 1;
     if (behind) { PG.globalCompositeOperation = 'destination-out'; for (const f of FRONTS) PG.drawImage(f.c, f.x, f.y); PG.globalCompositeOperation = 'source-over'; sc.drawImage(PC, 0, 0); }   /* Rauch hinter dem Prüflabor bleibt hinter dem Prüflabor */
     const nL = Math.max(n, cl * .5), damp = 1 - .45 * cl;   /* Regen: Lichter gehen schon bei trübem Tag an, ihr Schein ist aber gedämpft */
-    const NEU = typeof LICHT !== 'undefined' && LICHT.an();   /* v154: neues Licht – Laternenkegel und Fensterschein kommen aus licht.js */
+    let OM = null; const NEU = typeof LICHT !== 'undefined' && LICHT.an();   /* v154: neues Licht – Laternenkegel und Fensterschein kommen aus licht.js */
     if (NEU) { const [za, zb, zf] = LICHT.zeitGewicht(t), fa = LICHT.HOF[za].fenster * (1 - zf) + LICHT.HOF[zb].fenster * zf;
-      if (fa > .01) { sc.globalAlpha = fa; sc.fillStyle = '#ffd56a'; for (const l of L) if (!l.fire && !l.pool) sc.fillRect(l.x, l.y, l.w, l.h); sc.globalAlpha = 1; } }
+      OM = ART.occMask();   /* v168: Fensterlicht nicht über Mecha und Figuren, die davor stehen oder fliegen */
+      if (fa > .01) { const tg = OM ? WFG : sc; if (OM) tg.clearRect(0, 0, W, H); tg.globalAlpha = fa; tg.fillStyle = '#ffd56a'; for (const l of L) if (!l.fire && !l.pool) tg.fillRect(l.x, l.y, l.w, l.h); tg.globalAlpha = 1;
+        if (OM) { WFG.globalCompositeOperation = 'destination-out'; WFG.drawImage(OM, 0, 0); WFG.globalCompositeOperation = 'source-over'; sc.drawImage(WFC, 0, 0); } }
+      if (SL) L.push({ x: SL.x, y: SL.y, w: 1, h: 1, c: '#fff0c8', move: 1, strahl: SL }); }   /* v168: Suchscheinwerfer kommt jetzt aus dem neuen Licht */
     const pools = g2 => { if (NEU) return; if (nL > .2) for (const l of L) if (l.pool) { const a = (nL - .2) * .45 * damp; for (let i = 0; i < 4; i++) { g2.globalAlpha = a * (.18 + i * .1); const w = 26 - i * 6; R(g2, l.pool.x - w / 2, l.pool.y - 1 - Math.floor(i / 2), w, 3 - Math.floor(i / 2), '#ffd98a'); } g2.globalAlpha = 1; } };
-    ART.glowPass(sc, NEU ? [] : L, l => (l.fire ? Math.max(nL, .35) : nL) * damp * (l.a === undefined ? 1 : l.a), !SL ? pools : (g2 => { pools(g2);   // Suchscheinwerfer aus den Augen des Mechas: Kegel und heller Fleck am Boden; Gebäude vorn verdecken ihn
+    ART.glowPass(sc, NEU ? [] : L, l => (l.fire ? Math.max(nL, .35) : nL) * damp * (l.a === undefined ? 1 : l.a), !SL || NEU ? pools : (g2 => { pools(g2);   // Suchscheinwerfer aus den Augen des Mechas: Kegel und heller Fleck am Boden; Gebäude vorn verdecken ihn
       CG.clearRect(0, 0, W, H); const gr = CG.createLinearGradient(SL.x, SL.y, SL.tx, SL.ty); gr.addColorStop(0, 'rgba(255,240,190,.4)'); gr.addColorStop(1, 'rgba(255,240,190,.08)');
       CG.fillStyle = gr; CG.beginPath(); CG.moveTo(SL.x, SL.y); CG.lineTo(SL.tx - 16, SL.ty); CG.lineTo(SL.tx + 16, SL.ty); CG.closePath(); CG.fill();
       CG.fillStyle = 'rgba(255,240,190,.2)'; CG.beginPath(); CG.ellipse(SL.tx, SL.ty, 17, 4, 0, 0, Math.PI * 2); CG.fill();
@@ -630,9 +677,9 @@ const SCENE = (() => {
     }
     if (NEU) { const fuss = l => l.pool ? l.pool.y : l.y + l.h, hinten = l => !!l.pool && FRONTS.some(f => fuss(l) < f.y + f.c.height - 2 && l.x > f.x - 40 && l.x < f.x + f.c.width + 40);   /* v155: Lampe steht hinter einem vorderen Gebäude */
       L.forEach(l => { l.hinten = hinten(l); }); window.__LICHTL = L;
-      const LH = L.filter(l => l.a === undefined || l.pool).map(l => ({ x: l.x, y: l.y, w: l.w, h: l.h, fire: !!l.fire, pool: !!l.pool, c: l.c, move: !!l.move, laterne: !!l.laterne, hinten: hinten(l) }));   /* bewegte Lichter (Scheinwerfer, Augen) zählen nicht, der Nachtwächter schon (move) */
+      const LH = L.filter(l => l.a === undefined || l.pool).map(l => ({ x: l.x, y: l.y, w: l.w, h: l.h, fire: !!l.fire, pool: !!l.pool, c: l.c, move: !!l.move, laterne: !!l.laterne, strahl: l.strahl, hinten: hinten(l) }));   /* bewegte Lichter (Scheinwerfer, Augen) zählen nicht, der Nachtwächter schon (move) */
       LMG.clearRect(0, 0, W, H); if (GRD) LMG.drawImage(GRD, 0, 0); LMG.drawImage(layer, 0, 0); LMG.fillStyle = '#fff'; LMG.fillRect(0, WATER, W, H - WATER);
-      LICHT.apply(ctx, W, H, 'hof', t, { L: LH, sig: LH.filter(l => !l.move).map(l => l.x + ',' + l.y + (l.pool ? 'p' : l.fire ? 'f' : '') + (l.hinten ? 'h' : '')).join(';') }, { mask: LMK, fronts: FRONTS }); }
+      LICHT.apply(ctx, W, H, 'hof', t, { L: LH, sig: LH.filter(l => !l.move).map(l => l.x + ',' + l.y + (l.pool ? 'p' : l.fire ? 'f' : '') + (l.hinten ? 'h' : '')).join(';') }, { mask: LMK, fronts: FRONTS, occ: OM }); }
     if (wx.fog > .01) { const lampN = Math.min(1, Math.max(0, (Math.max(nL, .5 * wx.fog) - .2) / .5)); ART.nebel(ctx, k, wx, L, lampN, time, G, WATER); }   /* v152: Nebel über dem ganzen Hof, Laternen mit Lichthof */
     if (rn > .01) {   // Regen: schräge Tropfenstreifen in zwei Tiefen, Ringe auf dem Wasser, kleine Spritzer auf den Wegen
       const dim = 1 - .35 * n; ART.regen(ctx, wx, time, dt, n, H);

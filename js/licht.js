@@ -204,7 +204,10 @@ const LICHT = (() => {
     if (opt.mask) { g.globalCompositeOperation = 'destination-out'; g.drawImage(opt.mask, 0, 0); g.globalCompositeOperation = 'lighter'; }
     else g.globalCompositeOperation = 'copy';
     g.drawImage(s.w, 0, 0); g.globalCompositeOperation = 'lighter'; g.drawImage(s.w, 0, 0);
-    if (s.hc) { g.globalCompositeOperation = 'screen'; g.drawImage(s.hc, 0, 0); }
+    if (s.hc) { let hc = s.hc;
+      if (opt.occ) { if (!s.ho || s.ho.width !== W || s.ho.height !== H) { s.ho = mk(W, H); s.hog = s.ho.getContext('2d'); }   /* v168: Schein nicht über Figuren und Mecha davor */
+        s.hog.globalCompositeOperation = 'copy'; s.hog.drawImage(s.hc, 0, 0); s.hog.globalCompositeOperation = 'destination-out'; s.hog.drawImage(opt.occ, 0, 0); s.hog.globalCompositeOperation = 'source-over'; hc = s.ho; }
+      g.globalCompositeOperation = 'screen'; g.drawImage(hc, 0, 0); }
     if (ex && ex.g && ex.g.length) {   /* Schein der bewegten bzw. verdeckten Lampen in jedem Bild */
       if (!s.gl || s.gl.width !== W || s.gl.height !== H) { s.gl = mk(W, H); s.glg = s.gl.getContext('2d'); }
       const q = s.glg, st = .4 + .35 * ex.lam / 1.35; q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, W, H);
@@ -244,6 +247,8 @@ const LICHT = (() => {
   function extraLampen(L, za, zb, f) { const lam = za.lampen + (zb.lampen - za.lampen) * f, keg = za.kegel + (zb.kegel - za.kegel) * f, W8 = '#ffd890', out = { v: [], h: [], lam };
     if (!(lam > .01)) return out;
     for (const l of L) { if (!l.move && !l.hinten) continue; const arr = l.hinten ? out.h : out.v, c = { lamp: (x, y, o) => arr.push([x, y, o]) }, cx = Math.round(l.x + l.w / 2), cy = Math.round(l.y + l.h / 2);
+      if (l.strahl) { const S = l.strahl, dx = S.tx - cx, dy = S.ty - cy, lg = Math.hypot(dx, dy) || 1, k = (S.a === undefined ? 1 : S.a);   /* v168: Suchscheinwerfer des Mechas: Kegel zum Boden und heller Fleck */
+        KEGEL(c, cx, cy, lg, {}, '#fff0c8', { dx, dy, breite: 6, wachsen: .35, staerke: .9 * k }); c.lamp(Math.round(S.tx), Math.round(S.ty), { r: 22, color: '#fff0c8', power: 1.1 * k }); continue; }
       if (l.laterne) c.lamp(cx, cy, { r: 18, color: W8, power: Math.min(1, .75 * lam) });   /* Handlaterne (Nachtwächter, Ruderboot): kleiner runder Schein, kein Kegel */
       else if (l.pool) { c.lamp(cx, cy, { r: 14, color: W8, power: .9 * lam }); KEGEL(c, cx, cy + 1, 18, { kegel: keg * .7 }, W8, { breite: 4, wachsen: .6 }); }
       else if (l.fire) c.lamp(cx, cy, { r: 16, color: l.c || W8, power: .9 * lam });

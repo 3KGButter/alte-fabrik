@@ -3,6 +3,7 @@
 // Blättert von selbst weiter; Wischen, Pfeile, Tasten oder die Seitenleiste springen gezielt (dann wartet die Automatik länger).
 'use strict';
 const LEITSTAND = (() => {
+  const ANSICHT_MS = 8000;   /* v168: Klassen-Seite: drei Diagramme wechseln seitlich, je 8 s */
   const AUTO_MS = 40000, PAUSE_NACH_HAND_MS = 90000, NEU_LADEN_MS = 5 * 60000;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const fmt = n => Math.round(Number(n) || 0).toLocaleString('de-DE');
@@ -29,7 +30,7 @@ const LEITSTAND = (() => {
 
   // ---------- Seiten aus den Daten ----------
   function seitenBauen() {
-    const p = [{ id: 'zaehler', kurz: 'Zähler', titel: 'Produktionszähler' }, { id: 'top', kurz: 'Top 10', titel: 'Hall of Fame' }, { id: 'vergleich', kurz: 'Klassen', titel: 'Klassen im Vergleich' }];
+    const p = [{ id: 'zaehler', kurz: 'Zähler', titel: 'Produktionszähler' }, { id: 'top', kurz: 'Top 10', titel: 'Hall of Fame' }, { id: 'vergleich', kurz: 'Klassen', titel: 'Klassen im Vergleich', dauer: 3 * ANSICHT_MS }   /* Gesamt → Schnitt → Gesamt */];
     D.klassen.forEach((k, i) => p.push({ id: 'kl:' + k.klasse, kurz: k.klasse, titel: 'Rangliste ' + k.klasse, kl: i }));
     p.push({ id: 'level', kurz: 'Level', titel: 'Levelstufen' }, { id: 'badges', kurz: 'Badges', titel: 'Verliehene Badges' });
     return p;
@@ -57,11 +58,13 @@ const LEITSTAND = (() => {
       return `<ol class="lliste ltop">${D.top.map(e => `<li class="${e.p <= 3 ? 'lp' + e.p : ''}"><span class="lplatz">${e.p}</span><span class="ltag">${esc(e.tag)}</span><span class="lkl" style="--kf:${klFarbe(e.klasse)}">${esc(e.klasse)}</span>${lvSpan(e.level)}<span class="lstufe">${esc(e.stufe)}</span><span class="lxp">${fmt(e.xp)} XP</span></li>`).join('')}</ol>`;
     }
     if (pg.id === 'vergleich') {
-      const chart = (titel, wert, einheit) => {
-        const max = Math.max(1, ...D.klassen.map(wert));
-        return `<figure class="lchart"><figcaption>${titel}</figcaption><div class="lbars">${D.klassen.map(k => `<div class="lbarcol"><span class="lbarval">${fmt(wert(k))}</span><div class="lbar" style="--h:${(wert(k) / max * 100).toFixed(1)}%;--kf:${klFarbe(k.klasse)}"></div><span class="lbarname">${esc(k.klasse)}</span></div>`).join('')}</div></figure>`;
-      };
-      return `<div class="lcharts">${chart('Gesamt-XP je Klasse', k => k.summe, 'XP zusammen')}${chart('Durchschnitt XP pro Schüler', schnitt, 'XP pro Schüler')}</div>`;
+      /* v168: oben eine große Fallblatt-Tafel (Gesamt-XP / Durchschnitt XP klappen abwechselnd herunter), darunter in jeder Spalte die Klasse und ihre Lok */
+      const G = (window.LOKBILD || {}).gross;
+      const lok = k => { const st = k.lok ? k.lok.stufe : 0;
+        return `<div class="llok" style="--kf:${klFarbe(k.klasse)}"><div class="llokname">${esc(k.klasse)}</div>
+          <div class="llokbild${st >= 5 ? ' fertig' : ''}" role="img" aria-label="Lok der ${esc(k.klasse)}: Stufe ${st} von 5" style="${G && st ? `background-image:url(${G.url});background-size:${(G.n + G.fahrt) * 100}% 100%;background-position:${((st - 1) / (G.n + G.fahrt - 1) * 100).toFixed(3)}% 0;--r0:${(G.n / (G.n + G.fahrt - 1) * 100).toFixed(3)}%;--r1:${((G.n + G.fahrt) / (G.n + G.fahrt - 1) * 100).toFixed(3)}%;--rn:${G.fahrt}` : ''}"></div>
+          <div class="lgleis${st >= 5 ? ' faehrt' : ''}"></div><div class="llokpz">${k.lok ? k.lok.prozent : 0} %</div></div>`; };
+      return `<div class="lvgl"><div class="lflapwin" aria-live="off">${vglChart(0)}</div><div class="lloks" style="--n:${D.klassen.length}">${D.klassen.map(lok).join('')}</div></div>`;
     }
     if (pg.id.startsWith('kl:')) {
       const k = D.klassen[pg.kl], half = Math.ceil(k.liste.length / 2);
@@ -121,7 +124,7 @@ const LEITSTAND = (() => {
   function knopfPause() { const b = root.querySelector('#lPause'); b.innerHTML = pausiert ? ICO.play : ICO.pause; b.setAttribute('aria-label', pausiert ? 'Automatisch weiterblättern starten' : 'Automatisch weiterblättern anhalten'); b.classList.toggle('an', pausiert); }
   function uhr() {
     const d = new Date(); root.querySelector('#lUhr').textContent = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-    if (D && D.stand) { const s = new Date(D.stand); if (!isNaN(s)) root.querySelector('#lStand').textContent = 'XP-Rechner: ' + s.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) + ', ' + s.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + (SPIELV ? '\nSpiel: Version ' + SPIELV : ''); }
+    if (D && D.stand) { const s = new Date(D.stand); if (!isNaN(s)) root.querySelector('#lStand').textContent = 'XP-Stand ' + s.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) + ', ' + s.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + (SPIELV ? '\nSpiel v' + SPIELV : ''); }   /* v168: kürzer, damit die Reiter mittig stehen */
   }
   function chips() {
     const box = root.querySelector('#lChips'); setTimeout(() => { const on = box.querySelector('.lchip.on'); if (on && box.scrollWidth > box.clientWidth) box.scrollLeft = on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2; }, 0);   /* schmale Bildschirme: der aktive Reiter rückt in die Mitte der Leiste */
@@ -134,6 +137,34 @@ const LEITSTAND = (() => {
     chips();
     if (pg.id === 'zaehler') hochzaehlen(sch);
     if (pg.id === 'level') kletterer(sch);
+    clearInterval(slideTimer); if (pg.id === 'vergleich') diagrammWechsel(sch);
+  }
+  // v168: Klassen-Seite: zwei Diagramme wechseln wie ein großes Fallblatt (obere Hälfte klappt herunter, dann fällt die neue untere Hälfte)
+  let slideTimer = 0;
+  const VGL = [['Gesamt-XP je Klasse', k => k.summe], ['Ø XP pro Schüler', k => schnitt(k)]];
+  function vglChart(v) {
+    const [titel, wert] = VGL[v], max = Math.max(1, ...D.klassen.map(wert));
+    return `<figure class="lchart"><figcaption>${titel}</figcaption><div class="lbars">${D.klassen.map(k => `<div class="lbarcol"><span class="lbarval">${fmt(wert(k))}</span><div class="lbar" style="--h:${(wert(k) / max * 100).toFixed(1)}%;--kf:${klFarbe(k.klasse)}"></div></div>`).join('')}</div></figure>`;
+  }
+  // Falz der Tafel genau in eine dunkle Fuge der Balkenstreifen legen (Streifen: 14 px Farbe, 3 px Fuge, von unten gezählt)
+  function mitte(win) { const b = win.querySelector('.lbar'); if (!b) return; const r = win.getBoundingClientRect(), base = b.getBoundingClientRect().bottom - r.top;
+    const k = Math.round((base - r.height / 2 - 15.5) / 17), y = base - 15.5 - 17 * k; if (y > 0 && y < r.height) win.style.setProperty('--mitte', (y - win.clientTop).toFixed(1) + 'px'); }   /* bezogen auf die Innenkante (ohne Rahmen) */
+  window.addEventListener('resize', () => { const w = root && root.querySelector('.lflapwin'); if (w) mitte(w); });
+  function diagrammWechsel(sch) {
+    const win = sch.querySelector('.lflapwin'); if (!win) return; let v = 0;
+    mitte(win); requestAnimationFrame(() => mitte(win));
+    const ruhig = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    slideTimer = setInterval(() => {
+      const alt = vglChart(v); v = (v + 1) % VGL.length; const neu = vglChart(v);
+      if (ruhig || !win.animate) { win.innerHTML = neu; return; }
+      mitte(win);
+      win.innerHTML = `<div class="lfl oben">${neu}</div><div class="lfl unten">${alt}</div><div class="lfl oben klappe a">${alt}</div><div class="lfl unten klappe b">${neu}</div>`;
+      const a = win.querySelector('.klappe.a'), b = win.querySelector('.klappe.b');
+      SFX.play('page', { vol: .35 });
+      a.animate([{ transform: 'rotateX(0deg)', filter: 'brightness(1)' }, { transform: 'rotateX(-90deg)', filter: 'brightness(.55)' }], { duration: 320, easing: 'ease-in', fill: 'forwards' });
+      b.animate([{ transform: 'rotateX(90deg)', filter: 'brightness(1.35)' }, { transform: 'rotateX(0deg)', filter: 'brightness(1)' }], { duration: 380, delay: 320, easing: 'cubic-bezier(.3,1.6,.6,1)', fill: 'forwards' })
+        .onfinish = () => { if (win.isConnected) win.innerHTML = neu; };
+    }, ANSICHT_MS);
   }
   // Überschrift als Fallblattanzeige wie am Bahnhof (v164): immer gleich viele, gleich große Blätter (so viele, wie der längste Titel braucht).
   // Der Titel steht mittig, übrige Blätter bleiben leer. Beim Wechsel klappt jedes Blatt der Reihe nach durchs Alphabet bis zu seinem Zeichen.
@@ -200,7 +231,7 @@ const LEITSTAND = (() => {
   }
   let taktNr = 0;
   function starteTakt(ms) {
-    clearTimeout(timer); dauer = ms; t0 = performance.now(); taktNr++;
+    clearTimeout(timer); if (ms === AUTO_MS && pages[idx] && pages[idx].dauer) ms = pages[idx].dauer; dauer = ms; t0 = performance.now(); taktNr++;
     if (!pausiert) timer = setTimeout(() => gehe(idx + 1, false), ms);
   }
   async function neuLaden() {

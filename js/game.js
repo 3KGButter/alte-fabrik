@@ -68,7 +68,7 @@
   const collectable = id => stOf(id) ? kannAbholen_(id, S(), now()) : 0;
 
   // Geräusche zu Aktionen (neue Aktionen hier eintragen)
-  const ACT_SND = { buy: 'coin', sell: 'coin', build: 'build', repair: 'build', upgrade: 'build', mecha: 'build', place: 'place', unplace: 'unplace', zeigen: 'place', claim: 'reward', collect: 'abholen', order: 'crate', deliver: 'stamp', power: 'lamp', mechaPaint: 'hiss', mechaName: 'ding', spind: 'reward', discard: 'unplace', avatar: 'click' };
+  const ACT_SND = { buy: 'coin', sell: 'coin', build: 'build', repair: 'build', upgrade: 'build', mecha: 'build', place: 'place', unplace: 'unplace', zeigen: 'place', claim: 'reward', lokGeschenk: 'reward', collect: 'abholen', order: 'crate', deliver: 'stamp', power: 'lamp', mechaPaint: 'hiss', mechaName: 'ding', spind: 'reward', discard: 'unplace', avatar: 'click' };
   const sndIcon = () => { const b = $('sndBtn'); if (!b) return; b.innerHTML = '<svg viewBox="0 0 16 16" width="18" height="18" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><rect x="1" y="6" width="3" height="4"/><rect x="4" y="5" width="2" height="6"/><rect x="6" y="3" width="2" height="10"/>' + (SFX.on ? '<rect x="10" y="6" width="1" height="4"/><rect x="12" y="4" width="1" height="8"/><rect x="11" y="5" width="1" height="1"/><rect x="11" y="10" width="1" height="1"/>' : '<rect x="10" y="5" width="1" height="1"/><rect x="11" y="6" width="1" height="1"/><rect x="12" y="7" width="1" height="2"/><rect x="13" y="6" width="1" height="1"/><rect x="14" y="5" width="1" height="1"/><rect x="11" y="9" width="1" height="1"/><rect x="13" y="9" width="1" height="1"/><rect x="10" y="10" width="1" height="1"/><rect x="14" y="10" width="1" height="1"/>') + '</svg>'; b.classList.toggle('off', !SFX.on); b.setAttribute('aria-pressed', SFX.on ? 'true' : 'false'); };
   $('sndBtn').addEventListener('click', () => { SFX.setOn(!SFX.on); sndIcon(); if (SFX.on) SFX.play('click'); toast(SFX.on ? 'Geräusche an' : 'Geräusche aus'); });
   sndIcon();
@@ -90,7 +90,7 @@
   /* Sofort-Aktionen (v124): Das Spiel rechnet eine Aktion mit denselben Regeln wie der Server (server-logic.js) sofort selbst aus und zeigt das Ergebnis ohne Ladesymbol.
      Die Anfrage geht gleichzeitig an den Server, eine nach der anderen in der Reihenfolge des Antippens. Der Server bleibt maßgeblich:
      Lehnt er etwas ab oder fehlt die Verbindung, gilt wieder sein Stand. */
-  const SOFORT = { claim: 1, build: 1, repair: 1, upgrade: 1, power: 1, collect: 1, order: 1, buy: 1, place: 1, discard: 1, spind: 1, unplace: 1, sell: 1, zeigen: 1, mecha: 1, mechaPaint: 1, mechaName: 1, avatar: 1 };
+  const SOFORT = { claim: 1, build: 1, repair: 1, upgrade: 1, power: 1, collect: 1, order: 1, buy: 1, place: 1, discard: 1, spind: 1, lokGeschenk: 1, unplace: 1, sell: 1, zeigen: 1, mecha: 1, mechaPaint: 1, mechaName: 1, avatar: 1 };
   const warte = [], frei = []; let sendet = false, opSeq = 0, Dsrv = null, syncT = null;
   const unterwegs = () => sendet || warte.length > 0;
   const ruhe = () => unterwegs() ? new Promise(r => frei.push(r)) : Promise.resolve();
@@ -128,7 +128,7 @@
   function sofort(body) {   /* Aktion hier ausrechnen; null = lieber den Server fragen */
     try {
       const st = JSON.parse(JSON.stringify(D.state)), t = now();
-      const ctx = { quests: D.quests, areas: D.areas, bossDefeated: D.bossDefeated, profile: D.user, badges: D.badges, stand: D.stand };
+      const ctx = { quests: D.quests, areas: D.areas, bossDefeated: D.bossDefeated, profile: D.user, badges: D.badges, stand: D.stand, lok: D.lok };   /* v168: Lok-Geschenk braucht den Lok-Stand */
       const res = aktion_(body.action, Object.assign({}, cred, body), st, ctx, t);
       if (!res || !res.ok) return { ok: false, error: (res && res.error) || 'Das hat nicht geklappt.' };
       const cl = {}; (st.claimed || []).forEach(n => cl[n] = true);
@@ -205,7 +205,7 @@
     b.tor = 'ok'; marks.tor = tutSeen() ? null : 'help';
     if (built('kraftwerk')) running.kraftwerk = 2;
     const cu = cut ? time - cut.t0 : 0;
-    return { wx: WXNOW || ART.wetter(now()), mecha: mechaDone() ? { paint: S().mechaPaint || 'stahl', act: actState() } : null, fw: cut && cut.k === 'fw' ? cu : undefined, kat: cut && cut.k === 'kat' ? cu : undefined, trophy: katOk() && !(cut && cut.k === 'kat'), b, bauP, running, marks, golem: !areaOpen('ms5'), truck: unclaimed().length, truckT, owned: shownOwned(), placed: placedIn(1), meister: (S().stamps || 0) >= R().orders.stampsForTitle, badges: badgeCols(), showSlots: !!placeItem && whereOf(placeItem) === 'aussen', sel: (sel && sel.hit && sel.kind !== 'placed' && sel.kind !== 'fixed' ? sel.hit : null) || modeHit() };   /* Katalog-Gegenstände ohne Auswahlrahmen (Immersion) */
+    const LK = D && D.lok; return { lok: LK || null, lokGeschenk: !!(LK && LK.stufe >= 5 && S().lokTag !== Utilities_datum_(now())), wx: WXNOW || ART.wetter(now()), mecha: mechaDone() ? { paint: S().mechaPaint || 'stahl', act: actState() } : null, fw: cut && cut.k === 'fw' ? cu : undefined, kat: cut && cut.k === 'kat' ? cu : undefined, trophy: katOk() && !(cut && cut.k === 'kat'), b, bauP, running, marks, golem: !areaOpen('ms5'), truck: unclaimed().length, truckT, owned: shownOwned(), placed: placedIn(1), meister: (S().stamps || 0) >= R().orders.stampsForTitle, badges: badgeCols(), showSlots: !!placeItem && whereOf(placeItem) === 'aussen', sel: (sel && sel.hit && sel.kind !== 'placed' && sel.kind !== 'fixed' ? sel.hit : null) || modeHit() };   /* Katalog-Gegenstände ohne Auswahlrahmen (Immersion) */
   }
   // Riesen-Golem im Kraftwerk: jede Maschinen-Verbesserung (Stufe 2 und 3) bringt den Bau weiter, 6 Abschnitte
   const modeHit = () => ({ badges: 'brett', orders: 'auftraege', quests: 'questbuch', rank: 'rang', keys: 'schluessel' })[mode] || null;   // offene Tafel/Buch im Raum umrahmen
@@ -224,7 +224,7 @@
   // ---------- Hauptschleife ----------
   /* Tageszeit 0..1 (Feuerwerk und alles andere laufen zur echten Tageszeit) */
   window.SPIELTAG = () => dayT();   /* v153: Leitraum nutzt dieselbe Spielzeit */
-  function dayT() { if (window.FORCE_T !== undefined) return window.FORCE_T; const p = (window.DAY_MINUTES || 10) * 60000; return ((now() % p) / p + .35) % 1; }
+  function dayT() { if (window.FORCE_T !== undefined) return window.FORCE_T; const p = (window.DAY_MINUTES || 10) * 60000; return ((now() % p) / p + .35 + (window.T_OFF || 0)) % 1; }   /* T_OFF: Zeitsprung in der Vorschau */
   function frame(ts) {
     requestAnimationFrame(frame);
     const dt = Math.min(.05, (ts - (last || ts)) / 1000); last = ts; time += dt; if (window.FORCE_TIME !== undefined) time = window.FORCE_TIME;
@@ -341,6 +341,21 @@
     { const wp = document.getElementById('wmpor'); if (wp && typeof WERKMEISTER !== 'undefined') { const B = WERKMEISTER.BUST; wp.width = wp.height = 184;   /* v151: Brustbild von Michael (ChatGPT), 184 px, angezeigt mit 92 px */ const male = () => wp.getContext('2d').drawImage(B, 0, 0); if (B.complete && B.naturalWidth) male(); else B.addEventListener('load', male, { once: true });   /* v150: gezeichnetes Brustbild */ } }
     document.querySelectorAll('[data-prev]').forEach(el => { const s = SCENE.DS[el.dataset.prev] || INNER.DSI[el.dataset.prev]; if (s) { el.width = s.c.width; el.height = s.c.height; el.getContext('2d').drawImage(s.c, 0, 0); if (el.parentNode.classList.contains('catimg')) { const k = Math.max(1, Math.min(3, Math.floor(104 / s.c.height)));   /* Maßstab nur nach der Höhe (unabhängig vom Layout); ist die Karte schmal, wird ein breites Bild (Kran) per CSS eingepasst */   /* möglichst gleicher Maßstab (3), nur sehr große Dinge kleiner: Größen passen zueinander */ el.style.width = s.c.width * k + 'px'; el.style.height = s.c.height * k + 'px'; } } /* ganzzahlig skaliert: gleich große Pixel */ });
   }
+  // v168: Infos zur Klassen-Lok (Haltepunkt im Hof). Fortschritt = Durchschnitt der in Mebis erledigten Quests der ganzen Klasse.
+  function lokHTML() {
+    const L = D && D.lok, B = window.LOKBILD && LOKBILD.klein, NAMEN = ['Bauplatz', 'Kessel und Rahmen', 'Korpus', 'Räder', 'Verzierungen', 'lackiert – fertig'];
+    if (!L) return `<h2>Klassen-Dampflok</h2><p>Am Haltepunkt hält die Lok deiner Klasse, sobald sie fertig gebaut ist. Für deine Klasse liegen noch keine Daten vor.</p>`;
+    const st = L.stufe || 0, fertig = st >= 5, kl = esc(L.klasse || ''), schnitt = String(L.schnitt).replace('.', ',');
+    const bild = B && st ? `<div class="lokpanbild${st >= 5 ? ' fertig' : ''}" role="img" aria-label="Lok in Stufe ${st}" style="background-image:url(${B.url});background-size:${(B.n + B.fahr + B.fahrt) * 100}% 100%;background-position:${((st - 1) / (B.n + B.fahr + B.fahrt - 1) * 100).toFixed(3)}% 0;--r0:${((B.n + B.fahr) / (B.n + B.fahr + B.fahrt - 1) * 100).toFixed(3)}%;--r1:${((B.n + B.fahr + B.fahrt) / (B.n + B.fahr + B.fahrt - 1) * 100).toFixed(3)}%"></div>` : '<div class="lokpanbild leer">Bauplatz</div>';
+    return `<h2>Klassen-Dampflok</h2>${bild}<div class="lokpangleis${st >= 5 ? ' faehrt' : ''}"></div>
+      <div class="lokpanstufen">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= st ? 'an' : ''}" title="${NAMEN[i]}"></i>`).join('')}</div>
+      <p class="lokpanzahl"><b>${L.prozent} %</b> · Stufe ${st} von 5${st ? ' (' + NAMEN[st] + ')' : ''}</p>
+      <p>${fertig ? `Geschafft! Deine Klasse hat ihre Lok fertig gebaut. Sie fährt jetzt regelmäßig hier ein, pfeift und dampft.`
+        : `Die ganze Klasse baut gemeinsam an dieser Dampflok. Jede Quest, die jemand aus deiner Klasse in Mebis erledigt, bringt sie weiter. Fertig ist sie, wenn ihr im Schnitt <b>${L.ziel} Quests</b> geschafft habt. Bis dahin bleibt die Schranke zu.`}</p>
+      <p class="lokpanschnitt">Deine Klasse: im Schnitt ${schnitt} von ${L.ziel} Quests</p>
+      ${fertig ? (S().lokTag !== Utilities_datum_(now()) ? `<div class="btns"><button class="btn gold" data-act="lokGeschenk">Geschenk der Lok abholen</button></div><p class="lokpanschnitt">Jeden Tag bringt eure Lok ein Paket mit Teilen für den Shop.</p>`
+        : `<p class="lokpanschnitt">Das heutige Paket ist abgeholt. Morgen bringt die Lok wieder eins.</p>`) : `<p class="lokpanschnitt">Ist die Lok fertig, bringt sie jeden Tag ein Paket mit Teilen.</p>`}`;
+  }
   function panelHTML() {
     if (mode === 'quests') return questsHTML();
     if (mode === 'keys') return keysHTML();
@@ -355,6 +370,7 @@
       if (sel.kind === 'building') return buildingHTML(sel.id);
       if (sel.kind === 'station') return stationHTML(sel.id);
       if (sel.kind === 'truck') return questsHTML();
+      if (sel.kind === 'lok') return lokHTML();
       if (sel.kind === 'golem') return `<h2>Der Kraft-Golem</h2><p>Er bewacht die Treppe zum Kraftwerk. Besiegt ist er, sobald deine <b>1. Arbeitsprobe</b> im Questbuch als bestanden steht.</p>`;
       if (sel.kind === 'mecha') { const m2 = mechaStage(), M = R().mecha || [], nx = M[m2];
         let h = `<h2>Riesen-Mecha${m2 >= 6 && S().mechaName ? ' „' + esc(S().mechaName) + '“' : ''}</h2><p>${m2 >= 6 ? 'Der Riesen-Mecha steht startklar im Hangar. Energiekern und Augen leuchten, die Versorgungsleitungen sind angeschlossen.' : 'Im Hangar des Kraftwerks wird ein riesiger Mecha gebaut. Jeder Bauabschnitt kostet Werkstücke aus deinem Teilelager.'}</p><div class="bar"><div style="width:${m2 / 6 * 100}%"></div></div><p class="small">Bauabschnitt ${m2} von 6</p>`;
@@ -610,7 +626,7 @@
     const u = D.user;
     let h = `<h2>Menü</h2><p><b>${esc(u.tag)}</b> · ${esc(u.klasse || '')} · ${fmt(u.xp)} XP · Level ${u.level}${(S().stamps || 0) >= R().orders.stampsForTitle ? ' · ' + esc(R().orders.title) : ''}</p>
       <div class="btns"><button class="btn" data-act="tutorial">So funktioniert's</button><button class="btn" data-act="refresh">Neu laden</button><button class="btn" data-act="theme">Hell / Dunkel</button><button class="btn" data-act="logout">Abmelden</button></div>`;
-    if (MOCK) h += `<h3>Vorschau-Werkzeuge</h3><div class="btns"><button class="btn" data-act="mock" data-id="mockSkip">12 Stunden vorspulen</button><button class="btn" data-act="mock" data-id="mockBau">Bauarbeiten beenden</button><button class="btn" data-act="mock" data-id="mockRich">+500 Zahnräder</button><button class="btn" data-act="mock" data-id="mockParts">+300 Teile</button><button class="btn" data-act="mock" data-id="mockStamps">+10 Stempel</button><button class="btn" data-act="mock" data-id="mockReset">Zurücksetzen</button></div>
+    if (MOCK) h += `<h3>Vorschau-Werkzeuge</h3><div class="btns"><button class="btn" data-act="mock" data-id="mockSkip">12 Stunden vorspulen</button><button class="btn" data-act="mock" data-id="mockBau">Bauarbeiten beenden</button><button class="btn" data-act="mock" data-id="mockRich">+500 Zahnräder</button><button class="btn" data-act="mock" data-id="mockParts">+300 Teile</button><button class="btn" data-act="mock" data-id="mockStamps">+10 Stempel</button><button class="btn" data-act="mock" data-id="mockLok">Klassen-Lok: nächste Stufe</button><button class="btn" data-act="mock" data-id="mockLokTag">Lok-Geschenk wieder voll</button><button class="btn" data-act="mock" data-id="mockReset">Zurücksetzen</button></div><h3>Tageszeit</h3><div class="btns"><button class="btn" data-act="zeit" data-id=".27">Morgen</button><button class="btn" data-act="zeit" data-id=".45">Mittag</button><button class="btn" data-act="zeit" data-id=".76">Abend</button><button class="btn" data-act="zeit" data-id=".93">Nacht</button><button class="btn" data-act="zeit" data-id="echt">normal</button></div>
       <p class="small">Wetter:</p><div class="btns">${[['', 'nach Plan'], ['klar', 'klar'], ['regen', 'Regen'], ['gewitter', 'Gewitter'], ['nebel', 'Nebel']].map(([w, n]) => `<button class="btn x ${(window.FORCE_WX || '') === w ? 'main' : ''}" data-act="wetter" data-id="${w}">${n}</button>`).join('')}</div>
       <p class="small">Fortschritt in Mebis:</p><div class="btns">${['frueh', 'mitte', 'weit', 'alles'].map(s => `<button class="btn x" data-act="stand" data-id="${s}">${s}</button>`).join('')}</div>`;
     h += `<p class="small">Die Alte Fabrik · Fortschritt aus deinem Mebis-Kurs. Die Fabrik zählt nicht für XP oder Noten.</p>`;
@@ -667,6 +683,8 @@
     if (a === 'theme') { const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); const nx = cur === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = nx; store.set('altefabrik_theme', nx); return; }
     if (a === 'logout') { store.del('altefabrik_cred'); location.reload(); return; }
     if (a === 'mock') { await act({ action: id }); return renderPanel(true); }
+    if (a === 'zeit') { const p = (window.DAY_MINUTES || 10) * 60000, roh = ((now() % p) / p + .35) % 1; window.T_OFF = id === 'echt' ? 0 : ((Number(id) - roh) % 1 + 1) % 1; return toast(id === 'echt' ? 'Tageszeit läuft wieder normal.' : 'Sprung zu ' + clockText(dayT()).split(' · ')[0] + '.'); }   /* v168: nur Vorschau */
+    if (a === 'lokGeschenk') { const r = await act({ action: 'lokGeschenk' }); if (r && r.ok) { toast(r.msg); popAt('lok', 'gears'); } return renderPanel(true); }
     if (a === 'stand') { await act({ action: 'mockStand', stand: id }); return renderPanel(true); }
     if (a === 'wetter') { if (id) window.FORCE_WX = id; else delete window.FORCE_WX; return renderPanel(true); }
   });
@@ -733,6 +751,7 @@
     if (h.collect) return collect(h.collect);
     if (k === 'truck') return claimAll().then(() => select({ kind: 'truck', hit: 'truck' }));
     if (k === 'golem') return select({ kind: 'golem', hit: 'golem' });
+    if (k === 'lok') { SFX.play('click'); return select({ kind: 'lok', hit: 'lok' }); }   /* v168: Haltepunkt der Klassen-Lok */
     if (k === 'brett' || h.brett) { SFX.play('glint'); mode = 'badges'; sel = null; return renderPanel(true); }
     if (k === 'tor') return openTutorial();
     if (h.meister) { SFX.play('meister'); wmBlaseWeg(); wmOeffnen(); return; }

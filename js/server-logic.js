@@ -26,6 +26,7 @@ const SPERRE_SEKUNDEN = 15 * 60;
 const REGELN = {
   version: 2,
   gearsPerXp: 0.1,                  // 1 Zahnrad je 10 XP
+  lok: { ziel: 22, stufen: 5 },     // v168: Klassen-Lok ist fertig, wenn die Klasse im Schnitt 22 Quests in Mebis erledigt hat; alle 4,4 Quests eine Baustufe
   bufferHours: 120,                 // Ausgabelager einer Maschine ist nach 5 Tagen voll: wer ab und zu reinschaut, bekommt mehr
   storeCaps: [100, 400, 1000, 2500], // Teilelager: Platz JE Werkstück-Sorte (eigenes Regal), Stufe 0 (nicht repariert) bis Stufe 3.
                                      // So blockieren übrige Fräs- oder Gewindeteile nie das Blech. Kran und Statue (600 Blech) brauchen mindestens Stufe 2.
@@ -405,7 +406,29 @@ function kontext_(user) {
   prof = Object.assign({}, prof, { naechste: naechsteStufe_(snap.levels, prof.xp) });   /* für die Fortschrittsleiste im Questbuch */
   const links = links_();
   const quests = snap.quests.map((q, i) => { const o = Object.assign({}, q, { done: bits.charAt(i) === '1' }); if (links[q.n]) o.url = links[q.n]; return o; });
-  return kontextAusQuests_(quests, prof, snap.stand);
+  const ctx = kontextAusQuests_(quests, prof, snap.stand);
+  ctx.lok = user.demo ? lokWerte_(REGELN.lok.ziel, 'Demo') : lokFortschritt_(snap, prof.klasse || user.klasse);   // v168
+  return ctx;
+}
+
+// v168: Klassen-Lok. Durchschnitt der in Mebis erledigten Quests aller Schüler der Klasse (Game over zählt nicht mit).
+function lokFortschritt_(snap, kl) {
+  const prof = snap.profile || {}, tags = Object.keys(prof).filter(t => prof[t].klasse === kl && (prof[t].level || 0) !== 0);
+  if (!kl || !tags.length) return null;
+  const summe = tags.reduce((a, t) => a + ((snap.done[t] || '').match(/1/g) || []).length, 0);
+  return lokWerte_(summe / tags.length, kl);
+}
+// v168: Tagesgeschenk der fertigen Klassen-Lok: Blech immer, dazu Teile der Hallen, die schon stehen
+function lokGeschenk_(state) {
+  const g = { blech: 30 };
+  if (state.b.maschinenhalle) { g.fraes = 15; g.dreh = 15; }
+  if (state.b.prueflabor) g.gewinde = 8;
+  return g;
+}
+
+function lokWerte_(schnitt, kl) {
+  const z = REGELN.lok.ziel, n = REGELN.lok.stufen;
+  return { klasse: kl, schnitt: Math.round(schnitt * 10) / 10, ziel: z, prozent: Math.min(100, Math.floor(schnitt / z * 100)), stufe: Math.min(n, Math.floor(schnitt / (z / n) + 1e-9)) };
 }
 
 // Nächste Levelstufe über den aktuellen XP (aus der Leveltabelle des XP-Rechners), sonst null
@@ -464,7 +487,7 @@ function leitstand_(snap) {
   const klassen = rl.klassen.map(kl => {
     const liste = rangliste_({ demo: true }, snap, kl).liste;
     const summe = liste.reduce((a, e) => a + e.xp, 0);
-    return { klasse: kl, liste: liste, summe: summe, schnitt: liste.length ? Math.round(summe / liste.length) : 0, anzahl: liste.length };
+    return { klasse: kl, liste: liste, summe: summe, schnitt: liste.length ? Math.round(summe / liste.length) : 0, anzahl: liste.length, lok: lokFortschritt_(snap, kl) };   /* v168: Klassen-Lok */
   });
   const top = tags.map(t => ({ tag: t, klasse: prof[t].klasse || '', xp: prof[t].xp || 0, level: prof[t].level || 0, stufe: prof[t].stufe || '' }))
     .sort((a, b) => b.xp - a.xp).slice(0, 10).map((e, i) => Object.assign(e, { p: i + 1 }));
@@ -600,6 +623,7 @@ function antwort_(user, state, ctx) {
     bossDefeated: ctx.bossDefeated,
     badges: ctx.badges.map(b => b.id === 'b8' ? { id: 'b8', ok: (state.mecha || 0) >= REGELN.mecha.length } : b),
     stand: ctx.stand,
+    lok: ctx.lok || null,   /* v168: Klassen-Lok (Baustufe, Prozent) der eigenen Klasse */
     state: state,
     rules: REGELN
   };
@@ -872,6 +896,14 @@ function aktion0_(action, req, state, ctx, now) {
     if (state.spind === tag) return { ok: false, error: 'Der Spind ist leer. Morgen liegt bestimmt wieder etwas darin.' };
     state.spind = tag; state.store.blech = (state.store.blech || 0) + 5;
     return { ok: true, msg: 'Im Spind lagen 5 Blech!', got: { blech: 5 } };
+  }
+  if (action === 'lokGeschenk') {   // v168: Die fertige Klassen-Lok bringt einmal am Tag ein Geschenk an den Haltepunkt (größer als der Spind)
+    if (!(ctx.lok && ctx.lok.stufe >= REGELN.lok.stufen)) return { ok: false, error: 'Die Klassen-Lok ist noch nicht fertig gebaut.' };
+    const tag = Utilities_datum_(now);
+    if (state.lokTag === tag) return { ok: false, error: 'Heute hat die Lok schon geliefert. Morgen bringt sie wieder etwas mit.' };
+    const got = lokGeschenk_(state); state.lokTag = tag;
+    Object.keys(got).forEach(k => { state.store[k] = (state.store[k] || 0) + got[k]; });
+    return { ok: true, msg: 'Die Lok hat geliefert: ' + Object.keys(got).map(k => got[k] + ' ' + REGELN.parts[k].name).join(', ') + '!', got: got };
   }
   if (action === 'unplace') {
     const m = Math.floor(req.m), x = Math.floor(req.x), y = Math.floor(req.y);

@@ -128,11 +128,11 @@ const ART = (() => {
     g.globalAlpha = f; g.drawImage(NBC, 0, 0); g.globalAlpha = 1;
     if (!(lamp > .02) || !L) return;
     g.save(); g.globalCompositeOperation = 'lighter';
-    for (const l of L) { if (l.hinten) continue; const cx = l.x + l.w / 2, cy = l.y + l.h / 2, lat = !!l.laterne, big = !!l.pool && !lat, r = big ? 34 : lat ? 15 : l.fire ? 13 : 6, a = (big ? .5 : lat ? .3 : l.fire ? .22 : .05) * f * lamp * (l.a === undefined ? 1 : l.a);   /* v159: Handlaternen im Nebel nur runder Schein, kein Straßenlaternen-Kegel */
+    for (const l of L) { if (l.hinten && !l.pool) continue; const cx = l.x + l.w / 2, cy = l.y + l.h / 2, lat = !!l.laterne, big = !!l.pool && !lat, hi = big && l.hinten, r = big ? (hi ? 24 : 28) : lat ? 15 : l.fire ? 13 : 6, a = (big ? (hi ? .2 : .26) : lat ? .3 : l.fire ? .22 : .05) * f * lamp * (l.a === undefined ? 1 : l.a);   /* v168: Straßenlaternen im Nebel ähnlich hell (vorne nur etwas heller), auch die hinter einem Gebäude bekommen einen schwachen Schein */   /* v159: Handlaternen im Nebel nur runder Schein, kein Straßenlaternen-Kegel */
       if (a < .01 || !isFinite(cx + cy + r)) continue; const rg = g.createRadialGradient(cx, cy, 0, cx, cy, r); rg.addColorStop(0, `rgba(255,196,110,${a})`); rg.addColorStop(.4, `rgba(255,196,110,${a * .45})`); rg.addColorStop(1, 'rgba(255,196,110,0)');
       g.fillStyle = rg; g.fillRect(cx - r, cy - r, r * 2, r * 2);
-      if (big) for (const [hw, q] of [[10, .45], [17, .32], [25, .23]]) {   /* weicher Kegel: drei übereinanderliegende Dreiecke, außen schwächer */
-        const cg = g.createLinearGradient(0, cy, 0, cy + 40); cg.addColorStop(0, `rgba(255,200,120,${q * .32 * f * lamp})`); cg.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = cg;
+      if (big && !hi) for (const [hw, q] of [[10, .45], [17, .32], [25, .23]]) {   /* weicher Kegel: drei übereinanderliegende Dreiecke, außen schwächer */
+        const cg = g.createLinearGradient(0, cy, 0, cy + 40); cg.addColorStop(0, `rgba(255,200,120,${q * .17 * f * lamp})`); cg.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = cg;
         g.beginPath(); g.moveTo(cx - 1.5, cy); g.lineTo(cx + 1.5, cy); g.lineTo(cx + hw, cy + 40); g.lineTo(cx - hw, cy + 40); g.closePath(); g.fill(); } }
     g.restore(); }
   /* Regenstreifen: schräge Tropfen in zwei Tiefen über die Fläche W x hgt. Die Seitwärtsbewegung wird aufsummiert (RDRIFT):
@@ -693,6 +693,8 @@ const ART = (() => {
   /* Düsenflamme (v131): oben an der Düse breit, läuft nach unten spitz aus wie ein echter Triebwerksstrahl. x, y = linke obere Ecke an der Düse, w = Breite, len = Länge */
   const flame = (g, x, y, w, len) => { [['#ff5a2c', 1, 1], ['#ff7a2c', .78, .82], ['#ffd56a', .5, .6], ['#fffaf0', .2, .38]].forEach(([c, fw, fl]) => { const n = Math.max(1, Math.round(len * fl)), bw = Math.max(1, Math.round(w * fw));
     for (let i = 0; i < n; i++) { let wi = Math.max(1, Math.round(bw * (1 - Math.pow(i / n, 1.3)))); if ((w - wi) % 2) wi = Math.max(1, wi - 1);   /* gleiche Parität wie w: jede Zeile sitzt genau mittig */ R(g, Math.round(x) + Math.floor((w - wi) / 2), Math.round(y) + i, wi, 1, c); } }); };
+  /* v168: Maske der sichtbaren Personen und des Mechas (für das neue Licht: Fensterschein und Halo dürfen sie nicht überdecken) */
+  function occMask() { if (!OCC.list.length) return null; MKG.clearRect(0, 0, W, H); for (const o of OCC.list) { MKG.globalCompositeOperation = o.cover ? 'destination-out' : 'source-over'; MKG.drawImage(o.img, o.x, o.y); } MKG.globalCompositeOperation = 'source-over'; return MKC; }
   function glowPass(sc, L, alphaOf, extra) {
     GLG.clearRect(0, 0, W, H); for (const l of L) { const a = alphaOf(l); if (a > .03) glow(GLG, l, a); }
     if (extra) extra(GLG);   /* weiteres Licht (Suchscheinwerfer), wird wie der Schein an Figuren ausgespart */
@@ -811,7 +813,7 @@ const ART = (() => {
   const pathDip = x => Math.round(2 * bump(x, 132, 18));
   const inBay = (x, y) => y >= UP - 1 && y < BAY[2] + 1 && x >= BAY[0] - 1 && x < BAY[1] + 1;
   const onPath = (x, y) => inBay(x, y) || (y >= RCY - RYI && y <= RCY + RYI && ((x - FORKX) / RXI) ** 2 + ((y - RCY) / RYI) ** 2 < 1.3) || (y >= UP && y < PROM && pathRows(y).some(([x0, w]) => x >= x0 - 2 && x < x0 + w + 2));
-  const POND = { x: 352, y: 125, rx: 15, ry: 4 }, BEDS = [{ x: 292, y: 127, w: 14 }, { x: 370, y: 140, w: 14 }, { x: 128, y: 128, w: 12 }, { x: 52, y: 146, w: 14 }];   // Blumenbeete
+  const POND = { x: 368, y: 145, rx: 10, ry: 4 }, BEDS = [{ x: 292, y: 127, w: 14 }, { x: 128, y: 128, w: 12 }, { x: 52, y: 146, w: 14 }];   /* v168: Teich nach unten gerückt, Beet rechts weg – oben auf der Wiese steht der Lok-Haltepunkt */   // Blumenbeete
   function ground(sc, k, behindStairs) {
     const nk = k.night;
     const top = rgb(mix(k.grass, k.bot, .2)), body = rgb(mix(k.grass, k.tree, .22)), deep = rgb(mix(k.grass, k.tree, .45));
@@ -1080,5 +1082,18 @@ const ART = (() => {
     o.da = true; }
   const MEXT = 50, mechaU = time => (time + 60) % (150 + MEXT);   /* gemeinsamer Zeitplan der Mecha-Wache (Werkshof und Kraftwerk), Periode 200 s, davon gut 80 s draußen */
   const mechaUi = time => { const u = mechaU(time); return u < 36 ? u : u < 36 + MEXT ? 36 : u - MEXT; };   /* fürs Kraftwerk: alter 150-s-Plan, die zusätzliche Zeit ist er draußen */
-  return { dampf, staub, selten, mechaKlang, nebel, nebelHimmel, cachedLayer, kq, mechaU, mechaUi, MEXT, _loseAll: () => SPRITES.forEach(sp => { sp.c.getContext('2d').clearRect(0, 0, sp.c.width, sp.c.height); sp.f.getContext('2d').clearRect(0, 0, sp.f.width, sp.f.height); }), canvasLost, restoreAll, onRestore, PAINT, paintPal, OCC, glowPass, flame, wetter, wetterJetzt, wetK, wxHash, wetterHimmel, regen, CALM, EMBLEM, robocat, catStep, gardenX, POND, relight, tn, sBox, sCylV, sBall, PROM_X, RCY, BAY, UP, PATH_END, onPath, pathDip, PROM, FORKX, HILL0, HILL1, STAIR0, VERGE, W, H, G, ROAD, WATER, PAL, R, mk, mix, hx, rgb, rng, buildSprite, blit, BUILD, SPR, skyAt, tint, glow, backdrop, ground, water, hillH, flies, parts, puff, stepParts, Grid, fill, brickWall, corrugated, windowAt, door, sh, RAMP };
+  /* v168: Bäume und Büsche sind mit Licht von links gezeichnet. Für Abendsonne (von rechts) und bedeckten Himmel (Licht von oben, ohne Seite)
+     werden aus denselben Zeilen zwei Varianten gebaut: r = Schattierung gespiegelt (Umriss bleibt), o = beide Seiten gemittelt. */
+  const LVAR = new Map();
+  function lichtVar(s) { let v = LVAR.get(s); if (v) return v;
+    const rows = s.rows, h = rows.length, w = Math.max(...rows.map(r => r.length)), at = (x, y) => { const ch = rows[y][x]; return ch && ch !== '.' && ch !== ' ' && ch !== ',' ? ch : null; };
+    const chars = [...new Set(rows.join('').split('').filter(c => PAL[c]))], col = c => hx(PAL[c]), d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+    const R = [], O = [];
+    for (let y = 0; y < h; y++) { let r = '', o = ''; for (let x = 0; x < w; x++) { const a = at(x, y), b = at(w - 1 - x, y);
+      if (!a) { const ch = rows[y][x] || '.'; r += ch; o += ch; continue; }
+      if (!b || !PAL[a] || !PAL[b] || d2(col(a), col(b)) > 9000) { r += a; o += a; continue; }   // anderer Farbton (Apfel, Stamm neben Laub): bleibt
+      r += b; const m = col(a).map((v, i) => (v + col(b)[i]) / 2); let best = a, bd = 1e9; for (const c of chars) { const q = d2(col(c), m); if (q < bd && d2(col(c), col(a)) <= 9000) { bd = q; best = c; } } o += best; }
+      R.push(r); O.push(o); }
+    v = { r: buildSprite(R), o: buildSprite(O) }; LVAR.set(s, v); return v; }
+  return { dampf, staub, selten, mechaKlang, lichtVar, occMask, nebel, nebelHimmel, cachedLayer, kq, mechaU, mechaUi, MEXT, _loseAll: () => SPRITES.forEach(sp => { sp.c.getContext('2d').clearRect(0, 0, sp.c.width, sp.c.height); sp.f.getContext('2d').clearRect(0, 0, sp.f.width, sp.f.height); }), canvasLost, restoreAll, onRestore, PAINT, paintPal, OCC, glowPass, flame, wetter, wetterJetzt, wetK, wxHash, wetterHimmel, regen, CALM, EMBLEM, robocat, catStep, gardenX, POND, relight, tn, sBox, sCylV, sBall, PROM_X, RCY, BAY, UP, PATH_END, onPath, pathDip, PROM, FORKX, HILL0, HILL1, STAIR0, VERGE, W, H, G, ROAD, WATER, PAL, R, mk, mix, hx, rgb, rng, buildSprite, blit, BUILD, SPR, skyAt, tint, glow, backdrop, ground, water, hillH, flies, parts, puff, stepParts, Grid, fill, brickWall, corrugated, windowAt, door, sh, RAMP };
 })();

@@ -156,6 +156,10 @@ const SFX = (() => {
     horn: (d, t) => { tone(d, t, 196, 1.2, .05, { type: 'triangle', lp: 500, a: .25 }); tone(d, t, 247, 1.2, .04, { type: 'triangle', lp: 500, a: .25 }); },
     hornShort: (d, t) => { tone(d, t, 196, .5, .04, { type: 'triangle', lp: 500, a: .1 }); tone(d, t, 247, .5, .03, { type: 'triangle', lp: 500, a: .1 }); },
     whistle: (d, t) => tone(d, t, 700, .9, .015, { to: 1600, a: .1 }),
+    lokPfiff: (d, t) => { [523, 659, 784].forEach(f => tone(d, t, f, 1.1, .011, { type: 'triangle', a: .06, lp: 2600 })); hiss(d, t, 1.15, .012, { type: 'bandpass', f: 2600, q: .8, a: .05 }); },   /* v168: Dampfpfeife der Klassen-Lok (Dreiklang) */
+    lokZisch: (d, t) => hiss(d, t, 1.2, .02, { type: 'bandpass', f: 1800, q: .5, a: .05 }),
+    lokTschuff: (d, t) => { hiss(d, t, .17, .03, { type: 'bandpass', f: 1100, to: 450, q: .9, a: .006 }); tone(d, t, 95, .09, .018, { to: 60, a: .004 }); },   /* v168: Dampfstoß der fahrenden Lok */
+    lokBremse: (d, t) => { tone(d, t, 2250, 1.3, .0045, { type: 'triangle', to: 2050, slide: 1.3, a: .12, lp: 4200 }); tone(d, t, 2310, 1.3, .0035, { type: 'triangle', to: 2120, slide: 1.3, a: .2, lp: 4200 }); hiss(d, t + .3, .9, .006, { type: 'bandpass', f: 3200, q: 1.2, a: .1 }); },   /* v168: Bremsen quietschen beim Einfahren */
     boom: (d, t) => { tone(d, t, 120, .45, .12, { to: 60, lp: 500, a: .005 }); hiss(d, t, .5, .07, { f: 700, to: 200 }); for (let i = 0; i < 6; i++) tone(d, t + R(.2, .8), N[5 + Math.floor(Math.random() * 5)], .25, .012); },   // weiches Puff mit Glitzern
     beep: (d, t) => tone(d, t, N[4], .12, .03, { type: 'triangle', lp: 2000 }),
     schnurr: (d, t) => { for (let i = 0; i < 56; i++) { const a = Math.sin(i / 56 * Math.PI); tone(d, t + i * .045, i % 2 ? 58 : 64, .05, .045 * a, { type: 'triangle', lp: 260, a: .01 }); } },   /* v157: Katze schnurrt */
