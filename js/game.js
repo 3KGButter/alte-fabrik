@@ -87,6 +87,7 @@
     const r = await fetch(window.API_URL, { method: 'POST', body: JSON.stringify(req), keepalive: !!keep });   /* keepalive: die Anfrage geht auch noch hinaus, wenn die Seite gleich danach geschlossen wird */
     return r.json();
   }
+  window.LEIT_API = b => api(b);   /* v170: Leitstand liest Mebis-Daten ein (js/mebis.js) */
   /* Sofort-Aktionen (v124): Das Spiel rechnet eine Aktion mit denselben Regeln wie der Server (server-logic.js) sofort selbst aus und zeigt das Ergebnis ohne Ladesymbol.
      Die Anfrage geht gleichzeitig an den Server, eine nach der anderen in der Reihenfolge des Antippens. Der Server bleibt maßgeblich:
      Lehnt er etwas ab oder fehlt die Verbindung, gilt wieder sein Stand. */

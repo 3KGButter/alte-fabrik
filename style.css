@@ -423,7 +423,7 @@ html.leitmodus, html.leitmodus body { background: #141826; overflow: hidden; }
 .lbadge { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25em; padding: .5em; background: #0a1a16aa; border: 2px solid var(--l-line); border-radius: 4px; text-align: center; min-height: 0; }
 .lbadge img { height: clamp(48px, 13vh, 150px); width: auto; image-rendering: pixelated; filter: drop-shadow(0 4px 0 #0008); }
 .lbadge.gold { border-color: #a07a2a; } .lbadge.silber { border-color: #7d8a96; } .lbadge.bronze { border-color: #8a5a32; }
-.lbname { color: #fff1d2; font-size: .95em; line-height: 1.15; min-width: 0; max-width: 100%; overflow: hidden; hyphens: auto; }   /* v168: lange Namen werden per einpassen() kleiner */
+.lbname { color: #fff1d2; font-size: .95em; line-height: 1.15; min-width: 0; max-width: 100%; overflow: hidden; hyphens: auto; flex-shrink: 0; }   /* v168: lange Namen werden per einpassen() kleiner */
 .lbzahl { font-size: 2em; color: var(--l-amber); font-weight: 600; line-height: 1; }
 .lbzahl small { font-size: .45em; color: var(--l-dim); font-weight: 400; margin-left: .3em; }
 .lbquote { width: 80%; height: .5em; background: #0a1a16; border: 1px solid var(--l-line); }
@@ -434,7 +434,10 @@ html.leitmodus, html.leitmodus body { background: #141826; overflow: hidden; }
   .ltop { width: 100%; } .ltop li { font-size: 1.15em; gap: .5em; } .ltop .lplatz { width: 1.9em; } .ltop .ltag { flex: 1 1 0; min-width: 0; } .ltop .lkl { flex: none; min-width: 0; width: 3.4em; padding: 0; text-align: center; font-size: .85em; }
   .ltop .llv { flex: none; width: 3.2em; white-space: nowrap; } .ltop .lxp { flex: none; min-width: 0; width: 5em; white-space: nowrap; text-align: right; font-size: .9em; } .ltop .lstufe { display: none; }
   .lhead { grid-template-columns: 1fr auto; } .lseite { grid-column: 1 / -1; grid-row: 2; font-size: 1.4em; } .lstand { display: none; }
-  .lcharts { grid-template-columns: 1fr; } .lbadges { grid-template-columns: repeat(2, 1fr); grid-template-rows: none; overflow: auto; }
+  .lcharts { grid-template-columns: 1fr; } .lbadges { grid-template-columns: repeat(2, 1fr); grid-template-rows: none; grid-auto-rows: minmax(min-content, 1fr); overflow: auto; }
+  /* im Hochformat liegen Bild und Text nebeneinander: Karten werden flach, alle acht passen ohne Scrollen */
+  .lbadge { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 1fr auto auto 1fr; column-gap: .7em; row-gap: .25em; justify-items: start; text-align: left; padding: .5em .7em; }
+  .lbadge img { grid-row: 1 / 5; align-self: center; height: clamp(40px, 6.2vh, 110px); } .lbadge .lbname { grid-column: 2; grid-row: 2; } .lbadge .lbzahl { grid-column: 2; grid-row: 3; } .lbadge .lbquote { grid-column: 2; grid-row: 4; align-self: start; width: 100%; }   /* v170: Karten nie niedriger als ihr Inhalt, Namen nicht angeschnitten */
   .lkacheln { grid-template-columns: repeat(2, 1fr); }
   /* v168: im Hochformat eine durchgehende Liste ohne Lücke; Zeilen teilen sich die Höhe, werden aber nie niedriger als ihr Inhalt */
   .lspalten { display: flex; flex-direction: column; gap: 0; overflow: auto; } .lspalten .lliste { display: contents; } .lspalten .lliste li { flex: 1 1 0; min-height: min-content; padding-top: .05em; padding-bottom: .05em; font-size: .84em; } .lspalten .lplatz { height: 1.35em; } .lstufe, .lklhint { display: none; }
@@ -513,7 +516,7 @@ html.leitmodus, html.leitmodus body { background: #141826; overflow: hidden; }
   .lcharts { display: block; } .lchart { height: 46vh; min-height: 220px; margin-bottom: 18px; } .lbarval { font-size: .95em; } .lbarname { font-size: .95em; }
   /* Badges: zwei Spalten, jede Karte so hoch wie ihr Inhalt */
   .lbadges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: max-content; overflow: visible; gap: 8px; }
-  .lbadge { min-height: auto; padding: 8px 4px; } .lbadge img { height: 56px; } .lbzahl { font-size: 1.6em; } .lbzahl small { display: block; margin: 2px 0 0; font-size: .42em; }
+  .lbadge { display: flex; flex-direction: column; align-items: center; text-align: center; min-height: auto; padding: 8px 4px; } .lbadge img { height: 56px; } .lbadge .lbquote { width: 80%; }   /* Handy: wieder Bild über Text */ .lbzahl { font-size: 1.6em; } .lbzahl small { display: block; margin: 2px 0 0; font-size: .42em; }
   .ltreppe { min-height: 60vh; }
 }
 
@@ -553,7 +556,7 @@ html.leitmodus, html.leitmodus body { background: #141826; overflow: hidden; }
 .wmsag { margin: 0; }
 @media (prefers-reduced-motion: reduce) { .wmblase { transition: none; } }
 /* v144 Handy: Uhr im Leitstand-Kopf weglassen (das Handy zeigt sie selbst), damit beide Kästen nebeneinander passen */
-@media (max-width: 600px) { .lhead .luhr { display: none; } .lhead { padding: 0 4px; gap: 8px; } }
+@media (max-width: 600px) { .lhead .luhr { display: none; } .lhead { padding: 0 4px; gap: 8px; } .lhead .lknopf { min-width: 1.9em; height: 1.9em; padding: 0 .25em; } .lhead .lrechts { gap: 4px; } }   /* v170: vier Knöpfe passen aufs Handy */
 
 /* v161: Ladebalken im Startbildschirm */
 .ladebalken { width: 180px; height: 8px; margin: 10px auto 0; border-radius: 2px; background: rgba(0,0,0,.35); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); overflow: hidden; }
@@ -618,3 +621,25 @@ html.leitmodus, html.leitmodus body { background: #141826; overflow: hidden; }
   .lweg { display: none; } .lanz { flex-basis: 2.6em; min-width: 2.2em; } .lab { min-width: 4.4em; flex-basis: 5.5em; }
   .lnext { min-width: 1em; }
 }
+/* v170: Mebis-Daten im Leitstand: Menü am Knopf oben rechts und Dialoge (hängen am body, daher eigene Farben) */
+.lmenue, .lmodal { --l-amber: #ffcf6a; --l-steel: #232a3d; }
+.lmenue { position: fixed; z-index: 80; display: grid; gap: 6px; padding: 8px; background: #141a2c; border: 2px solid var(--l-amber); border-radius: 6px; box-shadow: 0 8px 24px #000a; }
+.lmenue button { font: inherit; font-size: 1.05em; padding: .7em 1.1em; text-align: left; color: #fff1d2; background: var(--l-steel); border: 2px solid #3b4566; border-radius: 4px; white-space: nowrap; }
+.lmenue button:first-child { border-color: var(--l-amber); }
+.lmodal { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px; background: #050812cc; }
+.lmodalbox { width: min(560px, 100%); max-height: calc(100% - 16px); overflow: auto; padding: 18px 20px; background: #101826; color: #e7ebf5; border: 3px solid var(--l-amber); border-radius: 8px; box-shadow: 0 10px 40px #000; line-height: 1.4; }
+.lmodalbox h3 { margin: 0 0 .5em; color: var(--l-amber); font-size: 1.3em; }
+.lmodalbox p { margin: .5em 0; }
+.lminput { display: block; width: 100%; box-sizing: border-box; margin: .4em 0; padding: .6em .7em; font: inherit; font-size: 16px; color: #fff; background: #0a1020; border: 2px solid #3b4566; border-radius: 4px; }
+.lmbtns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 1em; }
+.lmbtn { font: inherit; padding: .65em 1em; color: #e7ebf5; background: var(--l-steel); border: 2px solid #3b4566; border-radius: 4px; }
+.lmbtn.gold { color: #2a1a08; background: linear-gradient(#f1d37c, #c99a3e); border-color: #7a5a1e; }
+.lmliste { display: grid; gap: 4px; max-height: 40vh; overflow: auto; margin: .4em 0; }
+.lmzeile { display: grid; grid-template-columns: minmax(0, 1fr) minmax(7em, 10em); gap: 8px; align-items: center; }
+.lmzeile span { overflow-wrap: anywhere; }
+.lmzeile .lminput { margin: 0; }
+.lmcheck { display: flex; gap: .6em; align-items: flex-start; margin: .8em 0; }
+.lmcheck input { width: 1.3em; height: 1.3em; flex: none; margin-top: .1em; }
+.lmklein { font-size: .85em; color: #9ba7c2; }
+.lmfehl { min-height: 1.2em; color: #ffb09a; }
+.lmwarn { color: #ffd0a0; }

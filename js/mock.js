@@ -65,6 +65,7 @@ window.MockServer = (() => {
   }
   async function call0(req) {
     await new Promise(r => setTimeout(r, 200));
+    if (String(req.tag || '').toLowerCase() === 'leitstand' && /^mebis/.test(req.action || '')) return mebisMock(req);   /* v170: nur in diesem Browser, nichts geht an Google */
     if (String(req.tag || '').toLowerCase() === 'leitstand') return leitstandMock();   /* Leitstand der Lehrkraft mit erfundenen Gamertags */
     const c = ctx(), state = load(c);
     if (!req.action || req.action === 'login') { if (allesAusgebaut_(state) && state.gears) { state.gears = 0; save(state); } return answer(state, c); }   /* wie der Server */
@@ -87,6 +88,19 @@ window.MockServer = (() => {
     if (!res.ok) return Object.assign(answer(load(c), c), { ok: false, error: res.error });
     save(state);
     return Object.assign(answer(state, c), { msg: res.msg || '', got: res.got });
+  }
+  function mebisMock(req) {
+    const K = KEY + '_mebis'; let m = {}; try { m = JSON.parse(localStorage.getItem(K) || '{}'); } catch (e) {}
+    m.liste = m.liste || [];
+    if (req.action === 'mebisInfo') return { ok: true, pruef: m.pruef || '', liste: m.liste, mock: true };
+    if (req.action === 'mebisKlassen') {
+      if (req.ergaenzen && m.pruef && m.pruef !== req.pruef) return { ok: false, error: 'Das Schlüsselwort passt nicht zur gespeicherten Zuordnung.' };
+      const liste = req.ergaenzen ? m.liste : []; req.liste.forEach(e => { const i = liste.findIndex(x => x.f === e.f); const r = { f: e.f, t: e.t, k: e.k || '' }; if (i >= 0) liste[i] = r; else liste.push(r); });
+      m.liste = liste; m.pruef = req.pruef; localStorage.setItem(K, JSON.stringify(m));
+      return { ok: true, anzahl: liste.length, xp: req.xpRechner ? req.liste.length : 0, neu: 0, mock: true };
+    }
+    if (req.action === 'mebisImport') { m.letzter = { zeilen: req.zeilen.length - 1, spalten: req.zeilen[0].length, beispiel: req.zeilen.slice(1, 4).map(r => r.slice(0, 6)) }; localStorage.setItem(K, JSON.stringify(m)); return { ok: true, zeilen: req.zeilen.length - 1, mock: true }; }
+    return { ok: false, error: 'Unbekannte Aktion.' };
   }
   function leitstandMock() {
     const T = ['Zahnradprofi', 'Blechbieger', 'Fraesfuchs', 'Drehwurm', 'Gewindeguru', 'Kantenkoenig', 'Spaenesammler', 'Nutenmeister', 'Schraubstock', 'Messschieber', 'Pixelpresse', 'Kurbelkind', 'Stahlstern', 'Funkenflug', 'Hebelheld', 'Lochblech', 'Passfeder', 'Federring', 'Bolzenbaer', 'Rasterkatze', 'Tuschefee', 'Lineallotse', 'Zirkelzorro', 'Winkelwal', 'Skizzenspatz'];

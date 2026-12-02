@@ -13,8 +13,8 @@ const LEITSTAND = (() => {
   const SVG = d => `<svg viewBox="0 0 16 16" width="1.1em" height="1.1em" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor">${d}</svg>`;
   const ICO = {
     pause: SVG('<rect x="3" y="2" width="4" height="12"/><rect x="9" y="2" width="4" height="12"/>'),
-    play: SVG('<rect x="4" y="2" width="2" height="12"/><rect x="6" y="3" width="2" height="10"/><rect x="8" y="4" width="2" height="8"/><rect x="10" y="5" width="2" height="6"/><rect x="12" y="7" width="1" height="2"/>'),
-    voll: SVG('<rect x="1" y="1" width="5" height="2"/><rect x="1" y="1" width="2" height="5"/><rect x="10" y="1" width="5" height="2"/><rect x="13" y="1" width="2" height="5"/><rect x="1" y="13" width="5" height="2"/><rect x="1" y="10" width="2" height="5"/><rect x="10" y="13" width="5" height="2"/><rect x="13" y="10" width="2" height="5"/>'),
+    play: SVG('<rect x="4" y="1" width="1" height="13"/><rect x="5" y="2" width="1" height="11"/><rect x="6" y="3" width="1" height="9"/><rect x="7" y="4" width="1" height="7"/><rect x="8" y="5" width="1" height="5"/><rect x="9" y="6" width="1" height="3"/><rect x="10" y="7" width="1" height="1"/><rect x="3" y="1" width="1" height="13"/>'),   /* v170: spitzes Dreieck */
+    daten: SVG('<rect x="3" y="1" width="7" height="2"/><rect x="3" y="1" width="2" height="14"/><rect x="3" y="13" width="10" height="2"/><rect x="11" y="5" width="2" height="10"/><rect x="9" y="3" width="2" height="2"/><rect x="7" y="6" width="2" height="6"/><rect x="5" y="8" width="2" height="2"/><rect x="9" y="8" width="2" height="2"/>'),   /* v170: Blatt mit Pfeil nach oben */
     aus: SVG('<rect x="7" y="1" width="2" height="7"/><rect x="4" y="3" width="2" height="2"/><rect x="10" y="3" width="2" height="2"/><rect x="2" y="5" width="2" height="5"/><rect x="12" y="5" width="2" height="5"/><rect x="3" y="10" width="2" height="2"/><rect x="11" y="10" width="2" height="2"/><rect x="5" y="12" width="6" height="2"/>')
   };
 
@@ -99,8 +99,8 @@ const LEITSTAND = (() => {
     root = document.createElement('div'); root.id = 'leit'; root.className = 'leit';
     root.innerHTML = `<header class="lhead"><div class="ltitel"><canvas class="emblem" data-emblem width="1" height="1" aria-hidden="true"></canvas><div><div class="lname">Leitstand</div><div class="lsub">Die Alte Fabrik</div></div></div>
       <h1 class="lseite" id="lSeite" aria-live="polite"></h1>
-      <div class="lrechts"><span class="luhr" id="lUhr"></span>
-        <button class="lknopf" id="lPause" aria-label="Automatisch weiterblättern anhalten"></button><button class="lknopf" id="lVoll" aria-label="Vollbild">${ICO.voll}</button><button class="lknopf" id="lAus" aria-label="Abmelden">${ICO.aus}</button></div></header>
+      <div class="lrechts"><button class="lknopf" id="lDaten" aria-label="Mebis-Daten einlesen" aria-haspopup="menu">${ICO.daten}</button>
+        <button class="lknopf" id="lPause" aria-label="Automatisch weiterblättern anhalten"></button><button class="lknopf" id="lAus" aria-label="Abmelden">${ICO.aus}</button></div></header>
       <main class="lrahmen"><i class="lglanz" aria-hidden="true"></i><div class="lschirm" id="lSchirm"></div></main>
       <div class="lband" aria-hidden="true"></div>
       <nav class="lnav"><button class="lpfeil" id="lZur" aria-label="Vorherige Tafel">◀</button><span class="lstand" id="lStand"></span><div class="lchips" id="lChips" role="tablist" aria-label="Tafel wählen"></div><button class="lpfeil" id="lVor" aria-label="Nächste Tafel">▶</button></nav>`;
@@ -109,8 +109,6 @@ const LEITSTAND = (() => {
     const $ = id => root.querySelector('#' + id);
     $('lZur').onclick = () => gehe(idx - 1, true); $('lVor').onclick = () => gehe(idx + 1, true);
     $('lPause').onclick = () => { pausiert = !pausiert; SFX.play('click'); knopfPause(); starteTakt(AUTO_MS); };
-    const fs = root.requestFullscreen || root.webkitRequestFullscreen;
-    if (!fs) $('lVoll').hidden = true; else $('lVoll').onclick = () => { SFX.play('click'); if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else fs.call(root); };
     $('lChips').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) gehe(Number(b.dataset.i), true); });
     document.addEventListener('keydown', e => { if (!root || root.hidden) return; if (e.key === 'ArrowRight' || e.key === 'PageDown') gehe(idx + 1, true); else if (e.key === 'ArrowLeft' || e.key === 'PageUp') gehe(idx - 1, true); else if (e.key === ' ') { e.preventDefault(); $('lPause').click(); } });
     // Wischen auf der Tafel
@@ -123,7 +121,6 @@ const LEITSTAND = (() => {
   }
   function knopfPause() { const b = root.querySelector('#lPause'); b.innerHTML = pausiert ? ICO.play : ICO.pause; b.setAttribute('aria-label', pausiert ? 'Automatisch weiterblättern starten' : 'Automatisch weiterblättern anhalten'); b.classList.toggle('an', pausiert); }
   function uhr() {
-    const d = new Date(); root.querySelector('#lUhr').textContent = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
     if (D && D.stand) { const s = new Date(D.stand); if (!isNaN(s)) root.querySelector('#lStand').textContent = 'XP-Stand ' + s.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) + ', ' + s.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + (SPIELV ? '\nSpiel v' + SPIELV : ''); }   /* v168: kürzer, damit die Reiter mittig stehen */
   }
   function chips() {
@@ -251,6 +248,12 @@ const LEITSTAND = (() => {
     document.documentElement.classList.add('leitmodus');
     if (!root) aufbauen();
     root.querySelector('#lAus').onclick = () => { if (confirmAus()) abmelden(); };
+    /* v170: Statt der Uhr (zeigt das Gerät selbst) ein Knopf für Mebis-Daten: Export einlesen und Klassen einlesen */
+    const dk = root.querySelector('#lDaten');
+    if (typeof MEBIS !== 'undefined' && window.LEIT_API && window.crypto && crypto.subtle) {
+      MEBIS.an(root, window.LEIT_API, r => { if (r && r.leitstand) { const id = pages[idx] && pages[idx].id; D = r.leitstand; pages = seitenBauen(); const j = pages.findIndex(p => p.id === id); idx = j >= 0 ? j : 0; zeigen(0); uhr(); } });
+      dk.onclick = () => { SFX.play('click'); MEBIS.menue(dk); };
+    } else dk.hidden = true;
     knopfPause(); zeigen(0); uhr(); starteTakt(AUTO_MS);
     clearInterval(ladeTimer); ladeTimer = setInterval(() => { if (!document.hidden) neuLaden(); }, NEU_LADEN_MS);
     if (gleichNeu) neuLaden();   /* v161: Start mit gespeicherten Zahlen, frische kommen sofort hinterher */
