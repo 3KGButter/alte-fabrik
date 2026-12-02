@@ -75,6 +75,10 @@ const LEITRAUM = (() => {
     for (let x = 4; x < W; x += 14) F(x, b.boden + 2, 7, 1, '#c99a2e');
     return c;
   }
+  /* v172: Licht wirkt auf Wand UND auf alles auf der Band-Ebene, auch wo Mecha oder Leute vor der Tafel stehen (dort hat die Wand ein Loch) */
+  let maskC = null, maskG = null;
+  function maskeMit(ebene) { if (!maskC || maskC.width !== W || maskC.height !== H) { maskC = document.createElement('canvas'); maskC.width = W; maskC.height = H; maskG = maskC.getContext('2d'); }
+    maskG.globalCompositeOperation = 'copy'; maskG.drawImage(wand, 0, 0); maskG.globalCompositeOperation = 'source-over'; maskG.drawImage(ebene, 0, 0); return maskC; }
   function frame(now) {
     requestAnimationFrame(frame);
     if (!root || root.hidden || document.hidden) { last = now; return; }
@@ -87,12 +91,11 @@ const LEITRAUM = (() => {
        und dann, nur seine eigenen Pixel, auf die vordere Ebene über der Tafel kopiert (dort laufen auch die Figuren). */
     if (!bandC || bandC.width !== W || bandC.height !== H) { bandC = document.createElement('canvas'); bandC.width = W; bandC.height = H; bandG = bandC.getContext('2d');
       litC = document.createElement('canvas'); litC.width = W; litC.height = H; litG = litC.getContext('2d'); }
-    bandG.clearRect(0, 0, W, H); { const g0 = g; g = bandG; try { band(dt); } finally { g = g0; } }
+    bandG.clearRect(0, 0, W, H); { const g0 = g; g = bandG; try { band(dt); leute0(dt); } finally { g = g0; } }   /* v172: Leute und Mecha laufen auf derselben Ebene wie das Band und werden mit beleuchtet */
     g.drawImage(bandC, 0, 0);
-    if (typeof LICHT !== 'undefined') LICHT.apply(g, W, H, 'leitraum', t, { lay, sig: lay.fenster.map(f => f.x + ',' + f.y + ',' + f.w + ',' + f.h).join(';') + '|' + lay.band.y }, { mask: wand });   /* v154: Licht aus pxl */
+    if (typeof LICHT !== 'undefined') LICHT.apply(g, W, H, 'leitraum', t, { lay, sig: lay.fenster.map(f => f.x + ',' + f.y + ',' + f.w + ',' + f.h).join(';') + '|' + lay.band.y }, { mask: maskeMit(bandC), occ: bandC });   /* v172: Lampenschein nicht durch Mecha, Leute und Band hindurch */   /* v154: Licht aus pxl */
     litG.globalCompositeOperation = 'copy'; litG.drawImage(cv, 0, 0); litG.globalCompositeOperation = 'destination-in'; litG.drawImage(bandC, 0, 0); litG.globalCompositeOperation = 'source-over';
     g2.clearRect(0, 0, W, H); g2.drawImage(litC, 0, 0);
-    leute(dt);
   }
   // ---------- Himmel ----------
   function himmelMalen(t, s, dt) {
@@ -189,7 +192,7 @@ const LEITRAUM = (() => {
       const p = LEUTE[i];
       if (p.kat) { const r = ART.catStep(p.c, dt, zeit, 0, W, 9, .55); ART.blit(g, r.fr, r.x, fuss + 1, null, r.flip); if (p.c.x > W + 20 || p.c.x < -20) LEUTE.splice(i, 1); continue; }
       p.x += p.dir * p.v * dt; p.dist += p.v * dt;
-      if (p.mecha) { const sp = ART.SPR.mechaSideFrame({ step: Math.floor(p.dist / 4) % 8 }, 'stahl', 2); ART.blit(g, sp, Math.round(p.x - p.dir * (p.dist % 4)), fuss + 1, null, p.dir > 0);   /* v165: rückt nur mit jedem Schrittbild um 4 px vor, damit der Standfuß nicht rutscht */ if (p.x > W + 50 || p.x < -50) LEUTE.splice(i, 1); continue; }   // v165: kleiner Mecha aus dem Werkshof, in doppelter Auflösung gezeichnet
+      if (p.mecha) { const sp = ART.SPR.mechaSideFrame({ step: Math.floor(p.dist / 2) % 16, n: 16, dick: 1 }, 'stahl', 2); ART.blit(g, sp, Math.round(p.x - p.dir * (p.dist % 2)), fuss + 1, null, p.dir > 0);   /* v172: 16 Schrittbilder, rückt alle 2 px vor, kräftige Beine */   /* v165: rückt nur mit jedem Schrittbild um 4 px vor, damit der Standfuß nicht rutscht */ if (p.x > W + 50 || p.x < -50) LEUTE.splice(i, 1); continue; }   // v165: kleiner Mecha aus dem Werkshof, in doppelter Auflösung gezeichnet
       const S = WORKERS.set('big', p.vi), A = p.carry && S.carry ? S.carry : S.walk, fr = A[Math.floor(p.dist / 14 * A.length) % A.length];   // v165: dieselben Figuren wie in den Gebäuden
       WORKERS.put(g, fr, Math.round(p.x - p.dir * (p.dist % 1.75)), fuss, p.dir < 0);   /* v165: rückt im Takt der Bilder vor */
       if (p.x > W + 24 || p.x < -24) LEUTE.splice(i, 1);

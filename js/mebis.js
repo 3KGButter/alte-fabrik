@@ -185,7 +185,7 @@ const MEBIS = (() => {
   function menue(knopf) {
     const offen = document.querySelector('.lmenue'); if (offen) { offen.remove(); return; }
     const m = document.createElement('div'); m.className = 'lmenue'; m.setAttribute('role', 'menu');
-    m.innerHTML = `<button role="menuitem" data-m="export">Mebis-Export einlesen</button><button role="menuitem" data-m="klassen">Klassen einlesen</button>`;
+    m.innerHTML = `<button role="menuitem" data-m="export">Mebis-Berichte (CSV) einlesen</button><button role="menuitem" data-m="klassen">Klassen einlesen</button>`;
     const r = knopf.getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px'; m.style.right = Math.max(6, innerWidth - r.right) + 'px';
     m.onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; m.remove(); (b.dataset.m === 'export' ? exportEinlesen : klassenEinlesen)().catch(err => meldung('Fehler', esc(err.message || err))); };
     document.body.appendChild(m); setTimeout(() => document.addEventListener('pointerdown', function weg(e) { if (!m.contains(e.target) && e.target !== knopf && !knopf.contains(e.target)) { m.remove(); document.removeEventListener('pointerdown', weg); } }), 0);

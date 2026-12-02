@@ -50,7 +50,7 @@ const LEITSTAND = (() => {
   function seiteHtml(pg) {
     if (pg.id === 'zaehler') {
       const badges = D.badges.reduce((a, b) => a + b.anzahl, 0);
-      const ziffern = fmt(D.gesamtXp).split('').map(c => c === '.' ? '<span class="lpunkt">.</span>' : `<span class="lziff">${c}</span>`).join('');
+      const ziffern = fmt(D.gesamtXp).split('').map(c => c === '.' ? '<span class="lpunkt">.</span>' : `<span class="lziff" data-z="${c}">${ziffSVG(c)}</span>`).join('');
       return `<div class="lzaehl"><div class="lzlabel">Ausgeschüttete XP aller Klassen</div><div class="lwerk" style="--z:${fmt(D.gesamtXp).replace(/\./g, '').length + (fmt(D.gesamtXp).split('.').length - 1) * .45}" aria-label="${fmt(D.gesamtXp)} XP">${ziffern}</div>
         <div class="lkacheln"><div class="lkachel"><b>${fmt(D.schueler)}</b><span>Schüler im Werk</span></div><div class="lkachel"><b>${fmt(D.quests)}</b><span>erledigte Quests</span></div><div class="lkachel"><b>${fmt(badges)}</b><span>verliehene Badges</span></div><div class="lkachel"><b>${fmt(D.schueler ? D.gesamtXp / D.schueler : 0)}</b><span>Ø XP pro Schüler</span></div></div></div>`;
     }
@@ -190,8 +190,10 @@ const LEITSTAND = (() => {
     const setz = (b, z) => { b.textContent = z; b.classList.toggle('leer', z === ' '); if (!ruhig) { b.classList.remove('klapp'); void b.offsetWidth; b.classList.add('klapp'); } };
     // Weg je Blatt: alle Zeichen zwischen dem alten und dem neuen (höchstens die letzten 10, damit es nicht zu lange dauert)
     const wege = bl.map((b, i) => { const von = ZEICHEN.indexOf(b.textContent), nach = ZEICHEN.indexOf(ziel[i]);
-      if (b.textContent === ziel[i]) return []; if (ruhig || von < 0 || nach < 0) return [ziel[i]];
-      const w = []; for (let k = (von + 1) % ZEICHEN.length; ; k = (k + 1) % ZEICHEN.length) { w.push(ZEICHEN[k]); if (k === nach) break; } return w.slice(-10); });
+      if (ruhig) return b.textContent === ziel[i] ? [] : [ziel[i]];
+      const zuf = n => Array.from({ length: n }, () => ZEICHEN[1 + Math.floor(Math.random() * (ZEICHEN.length - 1))]);   /* v172: jedes Blatt klappt mindestens ein paar Mal, auch wenn das Zeichen gleich bleibt */
+      if (b.textContent === ziel[i]) return ziel[i] === ' ' ? zuf(2).concat(' ') : zuf(3).concat(ziel[i]); if (von < 0 || nach < 0) return zuf(3).concat(ziel[i]);
+      const w = []; for (let k = (von + 1) % ZEICHEN.length; ; k = (k + 1) % ZEICHEN.length) { w.push(ZEICHEN[k]); if (k === nach) break; } const r = w.slice(-10); return r.length < 4 ? zuf(4 - r.length).concat(r) : r; });
     let schritt = 0;
     const tick = () => { let fertig = true;
       wege.forEach((w, i) => { const s = schritt - Math.floor(i / 2); if (s >= 0 && s < w.length) setz(bl[i], w[s]); if (s < w.length - 1) fertig = false; });
@@ -220,12 +222,21 @@ const LEITSTAND = (() => {
     };
     kletterRaf = requestAnimationFrame(step);
   }
+  /* v172: Zählwerk-Ziffern als eigene Pixelbilder (6×9, Striche überall 2 Pixel dick). Die Schrift hatte bei krummen Größen dünnere 2 und 5. */
+  const ZF = { 0: [' #### ', '##  ##', '##  ##', '##  ##', '##  ##', '##  ##', '##  ##', '##  ##', ' #### '], 1: ['  ##  ', ' ###  ', '####  ', '  ##  ', '  ##  ', '  ##  ', '  ##  ', '  ##  ', '######'],
+    2: [' #### ', '##  ##', '    ##', '    ##', '   ## ', '  ##  ', ' ##   ', '##    ', '######'], 3: [' #### ', '##  ##', '    ##', '    ##', '  ### ', '    ##', '    ##', '##  ##', ' #### '],
+    4: ['##  ##', '##  ##', '##  ##', '##  ##', '######', '    ##', '    ##', '    ##', '    ##'], 5: ['######', '##    ', '##    ', '##### ', '    ##', '    ##', '    ##', '##  ##', ' #### '],
+    6: [' #### ', '##    ', '##    ', '##### ', '##  ##', '##  ##', '##  ##', '##  ##', ' #### '], 7: ['######', '    ##', '    ##', '   ## ', '   ## ', '  ##  ', '  ##  ', '  ##  ', '  ##  '],
+    8: [' #### ', '##  ##', '##  ##', '##  ##', ' #### ', '##  ##', '##  ##', '##  ##', ' #### '], 9: [' #### ', '##  ##', '##  ##', '##  ##', ' #####', '    ##', '    ##', '    ##', ' #### '] };
+  const ZFC = {}; function ziffSVG(c) { if (ZFC[c]) return ZFC[c]; const z = ZF[c]; if (!z) return esc(c); let r = '';
+    z.forEach((row, y) => { for (let x = 0; x < 6; x++) if (row[x] === '#') { let w = 1; while (row[x + w] === '#') w++; r += `<rect x="${x}" y="${y}" width="${w}" height="1"/>`; x += w - 1; } });
+    return (ZFC[c] = `<svg class="lzsvg" viewBox="0 0 6 9" aria-hidden="true">${r}</svg><span class="sr">${c}</span>`); }
   function hochzaehlen(sch) {   // Zählwerk rollt einmal hoch
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const ziff = Array.from(sch.querySelectorAll('.lziff')); if (!ziff.length) return;
-    const ziel = ziff.map(z => z.textContent), start = performance.now();
+    const ziel = ziff.map(z => z.dataset.z), start = performance.now(), zs = (z, c) => { if (z.dataset.a !== c) { z.dataset.a = c; z.innerHTML = ziffSVG(c); } };
     cancelAnimationFrame(raf);
-    const step = now => { const t = Math.min(1, (now - start) / 1400); ziff.forEach((z, i) => { const fertig = t >= (i + 1) / ziff.length * .9 + .1 * (i / ziff.length); z.textContent = fertig || t >= 1 ? ziel[i] : String(Math.floor(Math.random() * 10)); }); if (t < 1) raf = requestAnimationFrame(step); };
+    const step = now => { const t = Math.min(1, (now - start) / 1400); ziff.forEach((z, i) => { const fertig = t >= (i + 1) / ziff.length * .9 + .1 * (i / ziff.length); zs(z, fertig || t >= 1 ? ziel[i] : String(Math.floor(Math.random() * 10))); }); if (t < 1) raf = requestAnimationFrame(step); };
     raf = requestAnimationFrame(step);
   }
   function gehe(i, hand) {
@@ -252,7 +263,7 @@ const LEITSTAND = (() => {
     const dk = root.querySelector('#lDaten');
     if (typeof MEBIS !== 'undefined' && window.LEIT_API && window.crypto && crypto.subtle) {
       MEBIS.an(root, window.LEIT_API, r => { if (r && r.leitstand) { const id = pages[idx] && pages[idx].id; D = r.leitstand; pages = seitenBauen(); const j = pages.findIndex(p => p.id === id); idx = j >= 0 ? j : 0; zeigen(0); uhr(); } });
-      dk.onclick = () => { SFX.play('click'); MEBIS.menue(dk); };
+      dk.onclick = () => { SFX.play('click'); ausBereit = 0; const a = root.querySelector('#lAus'); a.classList.remove('warn'); a.setAttribute('aria-label', 'Abmelden'); MEBIS.menue(dk); };
     } else dk.hidden = true;
     knopfPause(); zeigen(0); uhr(); starteTakt(AUTO_MS);
     clearInterval(ladeTimer); ladeTimer = setInterval(() => { if (!document.hidden) neuLaden(); }, NEU_LADEN_MS);
@@ -263,6 +274,7 @@ const LEITSTAND = (() => {
   function confirmAus() {
     const b = root.querySelector('#lAus');
     if (Date.now() - ausBereit < 3000) return true;
+    { const m = document.querySelector('.lmenue'); if (m) m.remove(); }   /* v172: nur ein Schild auf einmal */
     ausBereit = Date.now(); b.classList.add('warn'); b.setAttribute('aria-label', 'Nochmal tippen zum Abmelden');   /* v143: Knopf bleibt gleich groß, der Hinweis hängt als Schild darunter */
     setTimeout(() => { b.classList.remove('warn'); b.setAttribute('aria-label', 'Abmelden'); }, 3000);
     return false;

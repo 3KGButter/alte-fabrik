@@ -586,7 +586,7 @@ const ART = (() => {
   };
   // dasselbe Modell von der Seite (blickt nach links) zum Gehen: 4 Schrittbilder, Fäuste pendeln, Kopf mit einem leuchtenden Auge vorn
   B.mechaSide = (p, k) => {   // k = Maßstab: 1 im Werkshof, 3 im Kraftwerk (dann feiner gezeichnet, nicht nur vergrößert)
-    p = p || {}; k = k || 1; const g = Grid(28 * k, 34 * k), CX = 13, fly = p.step === 'fly', f = fly ? 2 : p.step || 0, Bb = f % 4 < 2 ? 1 : 0, awake = p.awake !== false;   /* sackt beim Auftreten ein Pixel ab */
+    p = p || {}; k = k || 1; const g = Grid(28 * k, 34 * k), CX = 13, fly = p.step === 'fly', f = fly ? 2 : p.step || 0, Bb = p.n ? ((f % p.n) / p.n * 2 % 1 < .5 ? 1 : 0) : f % 4 < 2 ? 1 : 0, awake = p.awake !== false;   /* sackt beim Auftreten ein Pixel ab */
     const SH = ['g', 'h', 'i', 'j', 'l', 'H'], DK = ['U', 'x', 'T', 'X', 'y', 'Y'], BY = [[0, .5], [.75, .25]];
     const shade = (ramp, l, x, y) => { if (ramp === SH) l -= .15; const n = ramp.length, v = Math.max(0, Math.min(.999, (l + .25) / 1.25)) * n, i = Math.floor(v), q = v - i; return ramp[Math.min(n - 1, i + (q > BY[y & 1][x & 1] + .12 ? 1 : 0))]; };
     const set = (x, y, c) => g.rect(Math.round(x * k), Math.round(y * k), k, k, c), rect = (x, y, w, h, c) => g.rect(Math.round(x * k), Math.round(y * k), Math.round(w * k), Math.round(h * k), c);
@@ -595,9 +595,14 @@ const ART = (() => {
     const ln = (x0, y0, x1, y1, c) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * k || 1, tw = Math.max(1, Math.round(k * .7)); for (let i = 0; i <= n; i++) g.rect(Math.round((x0 + (x1 - x0) * i / n) * k), Math.round((y0 + (y1 - y0) * i / n) * k), tw, tw, c); };
     /* 8 Schrittbilder, schwerer Gang: Ein Fuß steht fest und wandert relativ zum Körper um je 2 px nach hinten (der Körper rückt genau so weit vor),
        der andere schwingt angehoben nach vorn. Bei Bild 0 und 4 stehen beide Füße (Auftreten, Körper sackt ab). */
-    const S8 = 4, legAt = ph => ph < .5 ? { x: Math.round(-S8 + ph * 4 * S8), up: 0 } : (q => ({ x: Math.round(S8 - q * 2 * S8), up: Math.round(Math.sin(q * Math.PI) * 2.4) }))((ph - .5) * 2);
-    const LF = fly ? { x: 2, up: 2 } : legAt((f % 8) / 8), LB = fly ? { x: -1, up: 1 } : legAt(((f % 8) / 8 + .5) % 1);   /* fly: Beine hängen im Flug */
-    const leg = (dx, lift, dark) => { const t = Math.round(dx * .35), s2 = Math.round(dx * .7); box(CX + t, 22 + Bb, CX + 3 + t, 25, SH, dark); box(CX + s2, 26 - lift, CX + 2 + s2, 29 - lift, DK, dark); box(CX - 2 + dx, 30 - lift, CX + 3 + dx, 33 - lift, DK, dark); rect(CX - 2 + dx, 30 - lift, 6, 1, dark ? 'T' : 'Y'); set(CX - 2 + dx, 32 - lift, dark ? 'U' : 'D'); };   /* Stiefel mit Messingkappe an der Spitze */
+    const S8 = 4, rk = v => Math.round(v * k) / k, legAt = ph => ph < .5 ? { x: rk(-S8 + ph * 4 * S8), up: 0 } : (q => ({ x: rk(S8 - q * 2 * S8), up: rk(Math.sin(q * Math.PI) * 2.4) }))((ph - .5) * 2);
+    const NS = p.n || 8, PH = fly ? 0 : (f % NS) / NS, LF = fly ? { x: 2, up: 2 } : legAt(PH), LB = fly ? { x: -1, up: 1 } : legAt((PH + .5) % 1);   /* v172: p.n Schrittbilder (Leitstand 16) */   /* fly: Beine hängen im Flug */
+    /* v172: fein und kräftig (Leitstand): Ober- und Unterschenkel als runde Zylinder mit Kniegelenk, breiterer Stiefel */
+    const legDick = (dx, lift, dark) => { const hip = [CX + 1.6 + dx * .3, 21.5 + Bb], knie = [CX + 1.2 + dx * .65, 26.2 - lift * .8], fuss = [CX + .8 + dx, 30.2 - lift];
+      seg(hip[0], hip[1], knie[0], knie[1], 2.9, SH, dark); seg(knie[0], knie[1], fuss[0], fuss[1], 2.5, DK, dark);
+      ball(knie[0], knie[1], 1.9, 1.7, SH, (dark || 0) + .05);
+      box(CX - 2.5 + dx, 30 - lift, CX + 4 + dx, 33 - lift, DK, dark); rect(CX - 2.5 + dx, 30 - lift, 7, 1, dark ? 'T' : 'Y'); rect(CX - 2.5 + dx, 32.5 - lift, 1, .5, dark ? 'U' : 'D'); rect(CX + 4 + dx, 33 - lift, .5, 1, dark ? 'T' : 'U'); };
+    const leg = (dx, lift, dark) => { if (FEIN && p.dick) return legDick(dx, lift, dark); const t = Math.round(dx * .35), s2 = Math.round(dx * .7); box(CX + t, 22 + Bb, CX + 3 + t, 25, SH, dark); box(CX + s2, 26 - lift, CX + 2 + s2, 29 - lift, DK, dark); box(CX - 2 + dx, 30 - lift, CX + 3 + dx, 33 - lift, DK, dark); rect(CX - 2 + dx, 30 - lift, 6, 1, dark ? 'T' : 'Y'); set(CX - 2 + dx, 32 - lift, dark ? 'U' : 'D'); };   /* Stiefel mit Messingkappe an der Spitze */
     /* v158: Arm schwingt um Schulter und Ellenbogen (gedreht, nicht verschoben); vorn läuft der Versorgungsschlauch am Arm entlang */
     /* v165: fein gezeichnet (k > 1): Ober- und Unterarm als durchgehende Zylinder statt gestapelter Kästchen, Hand ohne Löcher beim Abknicken */
     const FEIN = k > 1, seg = (x0, y0, x1, y1, r, ramp, dark) => { const L = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / L, uy = (y1 - y0) / L, vx = uy, vy = -ux, px = vx >= 0 ? 1 : -1;
@@ -617,13 +622,13 @@ const ART = (() => {
         for (let y = 0; y < g.h; y++) g.a[y] = snap[y];
         const PX = hx * k + k / 2, PY = (20 + Bh) * k, ca = Math.cos(a3), sa = Math.sin(a3); for (let y = FEIN ? Math.floor(PY - 2 * k) : PY - 2 * k; y <= PY + 10 * k; y++) for (let x = FEIN ? Math.floor(PX - 8 * k) : PX - 8 * k; x <= PX + 8 * k; x++) { const X2 = x + .5 - PX, Y2 = y + .5 - PY, c = hp[Math.floor(PX + X2 * ca + Y2 * sa) + ',' + Math.floor(PY - X2 * sa + Y2 * ca)]; if (c) g.set(Math.round(x), Math.round(y), c); } } };   /* Roboterhand */
     leg(LB.x, LB.up, .9);                                  // hinteres Bein (im Schatten)
-    const armS = q => Math.cos(((f % 8) / 8 + q) * Math.PI * 2 - .9) * 3.4;   /* v158: nachlaufend, schwächer */
+    const armS = q => Math.cos((PH + q) * Math.PI * 2 - .9) * 3.4;   /* v158: nachlaufend, schwächer */
     arm(fly ? 2 : armS(.5), .7);                                       // hinterer Arm (v165: schwingt mit dem vorderen Bein, also gegengleich zum hinteren)
     ball(CX + 6, 10 + Bb, 3.8, 3.6, SH, .4);           // hinterer Schulterpanzer
     ball(CX + 9, 11 + Bb, 2.6, 2, SH, .15); ball(CX + 9, 16 + Bb, 2.6, 2, SH, .3); box(CX + 7, 11 + Bb, CX + 11, 16 + Bb, SH, .15); rect(CX + 7, 13 + Bb, 5, 1, 'X'); rect(CX + 8, 18 + Bb, 3, 1, 'T'); rect(CX + 10, 7 + Bb, 1, 3, 'X'); set(CX + 11, 6 + Bb, 'Y');   /* v158: Rückentank mit Band, Düse und Auspuff */
     box(CX - 4, 20 + Bb, CX + 6, 22 + Bb, DK); set(CX - 3, 21 + Bb, 'D');   // Becken
     ball(CX + 1, 15 + Bb, 5.5, 6.5, DK); box(CX - 5, 11 + Bb, CX - 3, 18 + Bb, SH); set(CX - 5, 15 + Bb, awake ? 'W' : 'g'); set(CX - 4, 15 + Bb, awake ? 'V' : 'U');   // Rumpf, Brustplatte vorn mit Kern
-    { const pd = FEIN && !fly ? Math.sin((f % 8) / 8 * Math.PI * 2 - 1.2) * .7 : 0; ln(CX + 6, 18 + Bb, CX + 8 + pd, 13 + Bb, 'c'); ln(CX + 8 + pd, 13 + Bb, CX + 6, 8 + Bb, 'c'); ln(CX + 7, 18 + Bb, CX + 9 + pd, 13 + Bb, 'b'); }   // Versorgungsschlauch am Rücken (v165: pendelt im Schritt mit, fein gezeichnet)
+    { const pd = FEIN && !fly ? Math.sin(PH * Math.PI * 2 - 1.2) * .7 : 0; ln(CX + 6, 18 + Bb, CX + 8 + pd, 13 + Bb, 'c'); ln(CX + 8 + pd, 13 + Bb, CX + 6, 8 + Bb, 'c'); ln(CX + 7, 18 + Bb, CX + 9 + pd, 13 + Bb, 'b'); }   // Versorgungsschlauch am Rücken (v165: pendelt im Schritt mit, fein gezeichnet)
     leg(LF.x, LF.up, 0);                                   // vorderes Bein
     ball(CX + 3, 10 + Bb, 4.6, 4.3, SH); for (let q = 0; q < 6.28; q += .15 / k) { const X = Math.round((CX + 3 + Math.cos(q) * 2.4) * k), Y = Math.round((11 + Bb + Math.sin(q) * 2) * k); if (Math.sin(q) > 0) g.set(X, Y, 'h'); } set(CX + 1, 7 + Bb, 'H');   // vorderer Schulterpanzer
     const hx = CX - 2, hy = 6 + Bb; ball(hx, hy, 3.8, 3.8, SH);                                             // Kuppelkopf (vor der Schulter)
@@ -632,7 +637,7 @@ const ART = (() => {
     arm(fly ? 1 : armS(0), 0);                                          // vorderer Arm (v165: gegengleich zum vorderen Bein)
     return { rows: g.rows() };
   };
-  SPR.mechaSideC = {}; SPR.mechaSideFrame = (p, paint, sc) => { const k = [p.step, p.awake, paint, sc || 1].join(','); return SPR.mechaSideC[k] || (SPR.mechaSideC[k] = buildSprite(B.mechaSide(p, sc || 1).rows, paintPal(paint))); };
+  SPR.mechaSideC = {}; SPR.mechaSideFrame = (p, paint, sc) => { const k = [p.step, p.awake, paint, sc || 1, p.n || 8, p.dick ? 1 : 0].join(','); return SPR.mechaSideC[k] || (SPR.mechaSideC[k] = buildSprite(B.mechaSide(p, sc || 1).rows, paintPal(paint))); };
   SPR.mechaYard = {}; SPR.mechaYardFrame = (p, paint) => { const k = [p.bob, p.head, p.lift, p.rL, p.rR, p.sw, p.awake, p.core, p.schub, paint].join(','); return SPR.mechaYard[k] || (SPR.mechaYard[k] = buildSprite(B.mechaSmall(p).rows, paintPal(paint))); };
   SPR.golemPose = {}; SPR.golemFrame = (p) => { const k = [p.bob, p.head, p.swing, p.lift].join(','); return SPR.golemPose[k] || (SPR.golemPose[k] = buildSprite(B.golem(p).rows)); };
   // gemütliche Laubbäume: Krone aus Ballen, Licht von links oben
