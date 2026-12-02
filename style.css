@@ -638,8 +638,11 @@ html.leitmodus, html.leitmodus body { background: #141826; overflow: hidden; }
 .lmzeile { display: grid; grid-template-columns: minmax(0, 1fr) minmax(7em, 10em); gap: 8px; align-items: center; }
 .lmzeile span { overflow-wrap: anywhere; }
 .lmzeile .lminput { margin: 0; }
-.lmcheck { display: flex; gap: .6em; align-items: flex-start; margin: .8em 0; }
-.lmcheck input { width: 1.3em; height: 1.3em; flex: none; margin-top: .1em; }
+.lmcheck { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .7em; align-items: start; margin: .8em 0; color: #c8d0e2; }
+.lmcheck input { appearance: none; -webkit-appearance: none; width: 1.4em; height: 1.4em; margin: .05em 0 0; border: 2px solid #ffcf6a; border-radius: 3px; background: #0a1020; display: grid; place-items: center; }
+.lmcheck input:checked { background: #ffcf6a; }
+.lmcheck input:checked::after { content: ''; width: .35em; height: .7em; border: solid #2a1a08; border-width: 0 3px 3px 0; transform: translateY(-.08em) rotate(45deg); }
+.lmcheck b { color: #ffd0a0; }   /* v171: eigenes Kästchen, sieht in Safari wie in Chrome aus */
 .lmklein { font-size: .85em; color: #9ba7c2; }
 .lmfehl { min-height: 1.2em; color: #ffb09a; }
 .lmwarn { color: #ffd0a0; }

@@ -74,7 +74,12 @@ const MEBIS = (() => {
   function schliessen() { const d = document.querySelector('.lmodal'); if (d) d.remove(); }
   const meldung = (titel, text) => dialog(`<h3>${titel}</h3><p>${text}</p><div class="lmbtns"><button class="lmbtn gold" data-zu>OK</button></div>`);
   const warten = text => dialog(`<h3>Einen Moment …</h3><p>${text}</p>`);
-  function datei(accept) { return new Promise(res => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.onchange = () => res(i.files[0] || null); i.click(); }); }
+  /* Safari auf iPad/iPhone meldet die Auswahl nur, wenn das Datei-Feld im Dokument hängt; daher kurz einhängen und danach entfernen */
+  function datei(accept) { return new Promise(res => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept;
+    i.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0'; document.body.appendChild(i);
+    let fertig = false; const ende = f => { if (fertig) return; fertig = true; i.remove(); res(f); };
+    i.addEventListener('change', () => ende(i.files && i.files[0] || null)); i.addEventListener('input', () => ende(i.files && i.files[0] || null)); i.addEventListener('cancel', () => ende(null));
+    i.click(); }); }
 
   async function wortFragen(info, neu) {
     return new Promise(res => {
@@ -163,7 +168,7 @@ const MEBIS = (() => {
     const info = await api({ action: 'mebisInfo' }); if (!info || !info.ok) return meldung('Keine Verbindung', (info && info.error) || 'Der Server antwortet nicht.');
     const d = dialog(`<h3>Klassen einlesen</h3><p><b>${liste.length}</b> Schüler in ${klassen.length} Klasse${klassen.length === 1 ? '' : 'n'} (${esc(klassen.join(', '))}).</p>
       ${info.liste.length ? `<p class="lmwarn">Die bisherige Zuordnung (${info.liste.length} Schüler) wird ersetzt.</p>` : ''}
-      ${liste.some(x => x.b !== undefined) ? `<label class="lmcheck"><input type="checkbox" id="mXp"> Neues Schuljahr: Klassen und Gamertags auch in den XP-Rechner schreiben und Zugänge mit PIN anlegen</label>` : ''}
+      ${liste.some(x => x.b !== undefined) ? `<label class="lmcheck"><input type="checkbox" id="mXp"><span><b>Nur zu Schuljahresbeginn:</b> Klassen und Gamertags auch in den XP-Rechner schreiben und Zugänge mit PIN anlegen</span></label>` : ''}
       <div class="lmbtns"><button class="lmbtn" data-zu>Abbrechen</button><button class="lmbtn gold" id="mOk">Weiter</button></div>`);
     d.querySelector('#mOk').onclick = async () => {
       const xp = !!(d.querySelector('#mXp') || {}).checked;
