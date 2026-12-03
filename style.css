@@ -649,3 +649,22 @@ html.leitmodus, html.leitmodus body { background: #141826; overflow: hidden; }
 .lmklein { font-size: .85em; color: #9ba7c2; }
 .lmfehl { min-height: 1.2em; color: #ffb09a; }
 .lmwarn { color: #ffd0a0; }
+
+/* v173: Spielregeln, XP-Berechnung, Schüler von Hand */
+.lmodalbox h4 { margin: 1em 0 .4em; color: #ffcf6a; }
+.lrtab { overflow-x: auto; }
+.lrtab table { width: 100%; border-collapse: collapse; font-size: .9em; }
+.lrtab th, .lrtab td { padding: .3em .45em; border-bottom: 1px solid #2b3550; text-align: left; vertical-align: top; }
+.lrtab .lrz { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lrms th { color: #ffcf6a; background: #182238; }
+.lrsum th { border-top: 2px solid #ffcf6a; }
+.lrhq { color: #ffcf6a; font-weight: 600; }
+.lrklein { font-size: .85em; opacity: .8; }
+.lrwarn { padding: .5em .7em; border-left: 3px solid #ffcf6a; background: #2a2210; font-size: .9em; }
+.lrchk { color: #e7ebf5; display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: .2em .5em; padding: .45em 0; border-bottom: 1px solid #2b3550; }
+.lrchk input { width: 1.3em; height: 1.3em; accent-color: #e0b04f; }
+.lrchk small { grid-column: 3; opacity: .7; }
+.lrb { display: inline-block; width: .8em; height: .8em; margin-right: .4em; border-radius: 50%; vertical-align: -.05em; background: #c98a4a; }
+.lrb.silber { background: #c8ced8; } .lrb.gold { background: #f1c75a; }
+.ltafel li[data-tag] { cursor: pointer; }
+.ltafel li.lhand .ltag::after { content: " ✎"; color: #ffcf6a; font-size: .8em; }

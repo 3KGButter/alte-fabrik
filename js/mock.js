@@ -100,6 +100,9 @@ window.MockServer = (() => {
       return { ok: true, anzahl: liste.length, xp: req.xpRechner ? req.liste.length : 0, neu: 0, mock: true };
     }
     if (req.action === 'mebisImport') { m.letzter = { zeilen: req.zeilen.length - 1, spalten: req.zeilen[0].length, beispiel: req.zeilen.slice(1, 4).map(r => r.slice(0, 6)) }; localStorage.setItem(K, JSON.stringify(m)); return { ok: true, zeilen: req.zeilen.length - 1, mock: true }; }
+    if (req.action === 'mebisSetze') { m.hand = m.hand || {}; const h = m.hand[req.schueler] = m.hand[req.schueler] || {}; h[req.feld] = req.feld === 'badges' ? (req.wert || []) : !!req.wert; localStorage.setItem(K, JSON.stringify(m)); return { ok: true, leitstand: leitstandMock().leitstand, mock: true }; }   /* v173 */
+    if (req.action === 'mebisQuelle') { m.quelle = req.quelle === 'code' ? 'code' : 'rechner'; localStorage.setItem(K, JSON.stringify(m)); return { ok: true, quelle: m.quelle, leitstand: leitstandMock().leitstand, mock: true }; }
+    if (req.action === 'mebisVergleich') { const n = Object.keys(leitstandMock().leitstand.hand || {}).length; return { ok: true, anzahl: 88, abweichungen: [], mehr: 0, quelle: m.quelle || 'rechner', mock: true, n }; }
     return { ok: false, error: 'Unbekannte Aktion.' };
   }
   function leitstandMock() {
@@ -110,8 +113,13 @@ window.MockServer = (() => {
       const tag = T[i] + (k ? k + 1 : ''), xp0 = Math.round(300 + rnd() * rnd() * 9000 + (k === 2 ? 900 : 0)), xp = k === 0 && i >= n - 3 ? 0 : xp0, l = lvl(xp);   /* 11T1: drei Schüler auf Game over */
       profile[tag] = { xp, level: parseInt(l.level, 10) || 0, stufe: l.stufe, klasse: kl };
       let left = xp; done[tag] = QUESTS.map(q => { if (left >= q.xp) { left -= q.xp; return '1'; } return '0'; }).join(''); } });
+    let m = {}; try { m = JSON.parse(localStorage.getItem(KEY + '_mebis') || '{}'); } catch (e) {}
+    const hand = m.hand || {}, code = m.quelle === 'code';   /* v173: Werte von Hand wie im Blatt „Fortschritt“ */
+    Object.keys(hand).forEach(t => { const h = hand[t], p = profile[t]; if (!p) return;
+      if (code) { p.xp = h.gameover ? 0 : p.xp + (h.boss ? QUESTBUCH.boss.xp : 0); const l = lvl(p.xp); p.level = parseInt(l.level, 10) || 0; p.stufe = l.stufe; }
+      if ((h.badges || []).length) p.badges = h.badges; });
     const snap = { quests: QUESTS, done, profile, ranks: {}, levels: LV, stand: new Date().toISOString(), at: Date.now() };
-    const r = leitstand_(snap); r.leitstand.badges.forEach(b => { if (b.id === 'b8') b.anzahl = 6; }); r.mock = true; return r;
+    const r = leitstand_(snap); r.leitstand.badges.forEach(b => { if (b.id === 'b8') b.anzahl = 6; }); r.leitstand.hand = hand; r.leitstand.quelle = code ? 'code' : 'rechner'; r.mock = true; return r;
   }
   return { call };
 })();

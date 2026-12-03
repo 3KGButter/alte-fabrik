@@ -132,9 +132,78 @@ const REGELN = {
     { id: 'b3', name: 'Drei mal das gleiche Teil?',  color: 'silber', hq: ['MS3'] },
     { id: 'b4', name: 'Ein fleißiges Bienchen!',     color: 'gold',   all: ['MS1', 'MS2', 'MS3'] },
     { id: 'b5', name: 'Du bist ein Überflieger!',    color: 'gold',   all: ['MS1', 'MS2', 'MS3', 'MS4'] },
-    { id: 'b6', name: 'Bossgegner Papierkonstrukt',  color: 'gold',   quest: '1\\.\\s*Arbeitsprobe' },
-    { id: 'b7', name: 'Bossgegner Katapult',         color: 'gold',   quest: '2\\.\\s*Arbeitsprobe' },
+    { id: 'b6', name: 'Bossgegner Papierkonstrukt',  color: 'gold',   hand: true, krit: '1. Arbeitsprobe bestanden (vergibt die Lehrkraft)' },   // v173: von Hand im Leitstand
+    { id: 'b7', name: 'Bossgegner Katapult',         color: 'gold',   hand: true, krit: '2. Arbeitsprobe bestanden (vergibt die Lehrkraft)' },   // v173: von Hand im Leitstand
     { id: 'b8', name: 'Mecha-Ingenieur',             color: 'gold',   mecha: true }   // Riesen-Mecha fertig gebaut
+  ]
+};
+
+// v173: Questbuch und Level im Code (bisher Formeln im XP-Rechner „Questbuch 4.0“ / „Level & XP Einstellung“).
+// n = Name der Aktivität genau wie im Mebis-Bericht „Aktivitätsabschluss“ (darüber wird zugeordnet, nicht über die Spaltennummer).
+const QUESTBUCH = {
+  quests: [
+    { ms: 'MS1', n: "Grundregeln des technischen Zeichnens", k: 'MS1-HQ1-H5P', hq: true, xp: 19 },
+    { ms: 'MS1', n: "Linienarten", k: 'MS1-HQ2', hq: true, xp: 70 },
+    { ms: 'MS1', n: "Feedback Grundlagen", k: '', hq: true, xp: 50 },
+    { ms: 'MS2', n: "Regeln: Bemaßung von flachen, eckigen Werkstücken in einer Ansicht", k: 'MS2-HQ1-H5P', hq: true, xp: 70 },
+    { ms: 'MS2', n: "Bemaßung von flachen, eckigen Werkstücken in einer Ansicht - Lochblech", k: 'MS2-HQ2', hq: true, xp: 170 },
+    { ms: 'MS2', n: "Bemaßung von flachen, eckigen Werkstücken in einer Ansicht - Stahlblech", k: 'MS2-HQ3', hq: true, xp: 220 },
+    { ms: 'MS2', n: "Bemaßung von flachen, eckigen Werkstücken in einer Ansicht - Kantblech", k: 'MS2-NQ1', hq: false, xp: 340 },
+    { ms: 'MS2', n: "Regeln: Bemaßung von flachen, abgerundeten Werkstücken in einer Ansicht", k: 'MS2-HQ4-H5P', hq: true, xp: 100 },
+    { ms: 'MS2', n: "Bemaßung von flachen, abgerundeten Werkstücken in einer Ansicht - Radialblech", k: 'MS2-HQ5', hq: true, xp: 260 },
+    { ms: 'MS2', n: "Bemaßung von flachen, abgerundeten Werkstücken in einer Ansicht - Führungszapfen", k: 'MS2-NQ2', hq: false, xp: 320 },
+    { ms: 'MS2', n: "Bemaßung von flachen, abgerundeten Werkstücken in einer Ansicht - Lasche", k: 'MS2-NQ3', hq: false, xp: 410 },
+    { ms: 'MS2', n: "wiederholtes Feedback", k: '', hq: true, xp: 80 },
+    { ms: 'MS3', n: "Erklärvideo: Was ist überhaupt eine Dreitafelprojektion?", k: 'MS3-HQ1-H5P', hq: true, xp: 380 },
+    { ms: 'MS3', n: "Ergänzungsaufgabe zum Erklärvideo", k: '', hq: true, xp: 190 },
+    { ms: 'MS3', n: "Regeln: Darstellen von verdeckten Kanten", k: '', hq: true, xp: 120 },
+    { ms: 'MS3', n: "Raumbilder zuordnen - eckige WST", k: '', hq: false, xp: 260 },
+    { ms: 'MS3', n: "Darstellung in drei Ansichten von eckigen Werkstücken - Stufennut", k: 'MS3-HQ2', hq: true, xp: 480 },
+    { ms: 'MS3', n: "Darstellung in drei Ansichten von eckigen Werkstücken - Fräsprisma", k: 'MS3-NQ1', hq: false, xp: 670 },
+    { ms: 'MS3', n: "Regeln: Darstellen und Bemaßen von schrägen Flächen", k: 'MS3-HQ3-H5P', hq: true, xp: 140 },
+    { ms: 'MS3', n: "Raumbilder zuordnen - schräge Flächen", k: '', hq: false, xp: 310 },
+    { ms: 'MS3', n: "Darstellung in drei Ansichten von schrägen Flächen - Prismenführung", k: 'MS3-HQ4', hq: true, xp: 770 },
+    { ms: 'MS3', n: "Darstellung in drei Ansichten von schrägen Flächen - Konsolenstütze", k: 'MS3-NQ2', hq: false, xp: 860 },
+    { ms: 'MS3', n: "Regeln: Darstellen und Bemaßen von Drehteilen", k: 'MS3-HQ5-H5P', hq: true, xp: 170 },
+    { ms: 'MS3', n: "Raumbilder zuordnen - Drehteile", k: '', hq: false, xp: 360 },
+    { ms: 'MS3', n: "Darstellung in drei Ansichten von Drehteilen - Zylinderabstufung", k: 'MS3-HQ6', hq: true, xp: 960 },
+    { ms: 'MS3', n: "Darstellung in drei Ansichten von Drehteilen - Passstück", k: 'MS3-NQ3', hq: false, xp: 920 },
+    { ms: 'MS3', n: "Erklärvideo: Konstruktion schräg geschnittener Drehteile", k: '', hq: false, xp: 250 },
+    { ms: 'MS3', n: "Raumbilder zuordnen - Drehteile schräg geschnitten", k: '', hq: false, xp: 360 },
+    { ms: 'MS3', n: "Darstellung in drei Ansichten von Drehteilen schräg geschnitten - Formzylinder", k: 'MS3-NQ4', hq: false, xp: 640 },
+    { ms: 'MS3', n: "Darstellung in drei Ansichten von Drehteilen schräg geschnitten - Einspannzapfen", k: 'MS3-NQ5', hq: false, xp: 830 },
+    { ms: 'MS3', n: "Darstellung in drei Ansichten von Drehteilen schräg geschnitten - Hohlzylinder", k: 'MS3-NQ6', hq: false, xp: 770 },
+    { ms: 'MS4', n: "Regeln: Schnittdarstellungen im Vollschnitt", k: 'MS4-NQ1-H5P', hq: false, xp: 200 },
+    { ms: 'MS4', n: "Darstellung von Schnittansichten im Vollschnitt - Spannklaue", k: 'MS4-NQ2', hq: false, xp: 520 },
+    { ms: 'MS4', n: "Quiz: Vollschnitt", k: '', hq: false, xp: 370 },
+    { ms: 'MS4', n: "Darstellung von Schnittansichten im Vollschnitt - Spannoberteil", k: 'MS4-NQ3', hq: false, xp: 730 },
+    { ms: 'MS4', n: "Regeln: Schnittdarstellungen im Halb- und Teilschnitt", k: 'MS4-NQ4-H5P', hq: false, xp: 210 },
+    { ms: 'MS4', n: "Darstellung von Schnittansichten im Teilschnitt - Flansch", k: 'MS4-NQ5', hq: false, xp: 1140 },
+    { ms: 'MS4', n: "Darstellung von Schnittansichten im Teilschnitt - Spannplatte", k: 'MS4-NQ6', hq: false, xp: 830 },
+    { ms: 'MS4', n: "Regeln: Gewindedarstellung", k: 'MS4-NQ7-H5P', hq: false, xp: 230 },
+    { ms: 'MS4', n: "Darstellung von Gewinden - Schraubkloben", k: 'MS4-NQ8', hq: false, xp: 980 },
+    { ms: 'MS4', n: "Darstellung von Gewinden - Gabelkopf", k: 'MS4-NQ9', hq: false, xp: 1040 },
+  ],
+  boss: { ms: 'MS5', n: 'Boss: Kraftmodul-Golem', xp: 2500 },   // von Hand im Leitstand
+  // ab wie vielen XP welches Level gilt (0 XP = Game over)
+  levels: [
+    { ab: 0, level: '†', stufe: "GameOver" },
+    { ab: 1, level: '1', stufe: "Noob" },
+    { ab: 42, level: '2', stufe: "Kritzelpraktikant" },
+    { ab: 143, level: '3', stufe: "Radierkrümelkönig" },
+    { ab: 332, level: '4', stufe: "Bleistiftmassakrierer" },
+    { ab: 640, level: '5', stufe: "Linienverwackler" },
+    { ab: 1096, level: '6', stufe: "Geodreieck-Amateur" },
+    { ab: 1728, level: '7', stufe: "Zirkelverbieger" },
+    { ab: 2567, level: '8', stufe: "Zeichenbrettbrecher" },
+    { ab: 3640, level: '9', stufe: "Geometrieguru" },
+    { ab: 4976, level: '10', stufe: "Zirkelbändiger" },
+    { ab: 6602, level: '11', stufe: "Zeichenbrett-Titan" },
+    { ab: 8545, level: '12', stufe: "Projektionsmajestro" },
+    { ab: 10831, level: '13', stufe: "Toleranz-Tüftler" },
+    { ab: 13486, level: '14', stufe: "Zeichenprofi" },
+    { ab: 16536, level: '15', stufe: "Meisterkonstrukteur" },
+    { ab: 20003, level: '16', stufe: "Chefingenieur" }
   ]
 };
 
@@ -151,6 +220,7 @@ function doPost(e) {
     const who = anmelden_(req.tag, req.pin);
     if (!who.ok) return json_(who);
     const action = req.action || 'login';
+    if (who.user.lehrer && /^mebis/.test(action)) return json_(mebis_(action, req));   // v170: Mebis-Export und Klassen aus dem Leitstand einlesen
     if (who.user.lehrer) return json_(leitstand_(snapshot_()));   // Leitstand: nur lesen, kein Spielstand
     if (action === 'login') {
       const ctx0 = kontext_(who.user), st0 = demoAusbau_(who.user, bauFertig_(migriere_(ladeStand_(who.user.tag), ctx0), Date.now()));
@@ -305,7 +375,8 @@ function snapshot_() {
     else {
       cache.put('snapLiest', '1', 60);
       try {
-        snap = leseXpRechner_();
+        snap = xpQuelle_() === 'code' ? snapshotAusCode_() : leseXpRechner_();   /* v173: Rechnung im Code oder (bis zur Umstellung) aus dem XP-Rechner */
+        handwerte_(snap);
         cachePutJson_('snap', snap, CACHE_SEKUNDEN);
         cachePutJson_('snapAlt', snap, 21600);
       } catch (e) {
@@ -455,6 +526,7 @@ function kontextAusQuests_(quests, prof, stand) {
     if (b.hq) ok = b.hq.every(allHq);
     else if (b.all) ok = b.all.every(all);
     else if (b.quest) { const re = new RegExp(b.quest, 'i'); const l = quests.filter(q => re.test(q.n)); ok = l.length > 0 && l.every(q => q.done); }
+    if (prof && Array.isArray(prof.badges) && prof.badges.indexOf(b.id) >= 0) ok = true;   /* v173: von Hand verliehen (Leitstand) */
     return { id: b.id, ok: ok };
   });
   return { quests: quests, profile: prof, areas: areas, bossDefeated: bossDefeated, stand: stand, badges: badges };
@@ -507,7 +579,7 @@ function leitstand_(snap) {
   return { ok: true, leitstand: {
     klassen: klassen, top: top, gesamtXp: gesamt, schueler: aktiv.length, quests: quests,
     levels: snap.levels || [], badges: REGELN.badges.map(b => ({ id: b.id, name: b.name, color: b.color, anzahl: zaehl[b.id] })),
-    stand: snap.stand, at: snap.at } };
+    stand: snap.stand, at: snap.at, quelle: xpQuelle_(), hand: snap.hand || {} } };
 }
 
 // Demo-Zugang der Lehrkraft: alle Gebäude sind repariert (Maschinen, Lager und Deko bleiben zum Ausprobieren)
@@ -973,8 +1045,154 @@ function aktion0_(action, req, state, ctx, now) {
 }
 
 // ===================== FÜR DIE LEHRKRAFT =====================
+// v170: Mebis-Daten aus dem Leitstand. Die Namen verlassen das Gerät der Lehrkraft nie: Hier liegen nur Fingerabdrücke
+// (HMAC aus Name und einem Schlüsselwort, das nur die Lehrkraft kennt) mit Gamertag und Klasse, dazu ein Prüfwert für das Schlüsselwort.
+const BLATT_FINGER = 'Mebis-Zuordnung';
+function fingerBlatt_() {
+  const ss = SpreadsheetApp.getActive(); let sh = ss.getSheetByName(BLATT_FINGER);
+  if (!sh) { sh = ss.insertSheet(BLATT_FINGER); sh.getRange(1, 1, 1, 3).setValues([['Fingerabdruck (kein Name)', 'Gamertag', 'Klasse']]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  return sh;
+}
+function fingerLesen_() {
+  const sh = fingerBlatt_(), n = sh.getLastRow() - 1;
+  return n > 0 ? sh.getRange(2, 1, n, 3).getDisplayValues().filter(r => r[0]).map(r => ({ f: r[0], t: r[1], k: r[2] })) : [];
+}
+function mebis_(action, req) {
+  const props = PropertiesService.getScriptProperties(), hex = v => /^[0-9a-f]{32}$/.test(String(v || ''));
+  if (action === 'mebisInfo') return { ok: true, pruef: props.getProperty('MEBIS_PRUEF') || '', liste: fingerLesen_() };
+  if (action === 'mebisKlassen') {
+    const liste = Array.isArray(req.liste) ? req.liste : [];
+    if (!hex(req.pruef) || !liste.length || liste.length > 400 || !liste.every(e => hex(e.f) && e.t && String(e.t).length <= 30)) return { ok: false, error: 'Die Klassenliste ist unvollständig.' };
+    const alt = props.getProperty('MEBIS_PRUEF');
+    if (req.ergaenzen && alt && alt !== req.pruef) return { ok: false, error: 'Das Schlüsselwort passt nicht zur gespeicherten Zuordnung.' };
+    const lock = LockService.getScriptLock(); lock.waitLock(30000);
+    try {
+      const sh = fingerBlatt_(); let rows = req.ergaenzen ? fingerLesen_().map(e => [e.f, e.t, e.k]) : [];
+      liste.forEach(e => { const r = [String(e.f), String(e.t).trim(), String(e.k || '').trim()], i = rows.findIndex(x => x[0] === r[0]); if (i >= 0) rows[i] = r; else rows.push(r); });
+      if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 3).clearContent();
+      sh.getRange(2, 1, rows.length, 3).setNumberFormat('@').setValues(rows);
+      props.setProperty('MEBIS_PRUEF', req.pruef);
+      let xp = 0, neu = 0;
+      if (req.xpRechner && !req.ergaenzen) { xp = xpKlassenSchreiben_(liste); neu = zugaengeAnlegen_(); }
+      return { ok: true, anzahl: rows.length, xp: xp, neu: neu };
+    } finally { lock.releaseLock(); }
+  }
+  if (action === 'mebisImport') {
+    const z = Array.isArray(req.zeilen) ? req.zeilen : [];
+    if (z.length < 2 || z.length > 400 || !z.every(r => Array.isArray(r) && r.length <= 400)) return { ok: false, error: 'Die Mebis-Datei ist leer oder zu groß.' };
+    const breit = Math.max(...z.map(r => r.length)), werte = z.map(r => { const a = r.map(v => String(v == null ? '' : v).slice(0, 200)); while (a.length < breit) a.push(''); return a; });
+    if (werte.slice(1).some(r => r[1] && /@/.test(r[1]))) return { ok: false, error: 'In der Datei stehen noch E-Mail-Adressen. Bitte im Leitstand erneut einlesen.' };
+    const ss = SpreadsheetApp.openById(XP_RECHNER_ID), dm = ss.getSheetByName('aus Mebis Umwandler') || ss.getSheetByName('Daten Mebis');
+    if (!dm) return { ok: false, error: 'Im XP-Rechner fehlt das Blatt „aus Mebis Umwandler“.' };
+    const lock = LockService.getScriptLock(); lock.waitLock(30000);
+    try {
+      if (dm.getMaxColumns() < breit) dm.insertColumnsAfter(dm.getMaxColumns(), breit - dm.getMaxColumns());
+      if (dm.getMaxRows() < werte.length + 1) dm.insertRowsAfter(dm.getMaxRows(), werte.length + 1 - dm.getMaxRows());
+      const alt = dm.getRange(2, 1, dm.getMaxRows() - 1, dm.getMaxColumns()); alt.getMergedRanges().forEach(m => m.breakApart()); alt.clearContent();   // wie Einfügen ab A2: alles Alte weg
+      dm.getRange(2, 1, werte.length, breit).setValues(werte);
+      SpreadsheetApp.flush();
+    } finally { lock.releaseLock(); }
+    fortschrittSchreiben_(werte, req.stand);   /* v173: dieselben Häkchen auch für die Rechnung im Code */
+    cacheLeeren_('snap'); cacheLeeren_('snapAlt');
+    return { ok: true, zeilen: werte.length - 1, leitstand: leitstand_(snapshot_()).leitstand };
+  }
+  if (action === 'mebisSetze') {   // v173: Boss, Game over und Badges von Hand
+    const tag = String(req.schueler || '').trim(), feld = String(req.feld || '');
+    if (!tag || ['boss', 'gameover', 'badges'].indexOf(feld) < 0) return { ok: false, error: 'Unvollständige Angabe.' };
+    const lock = LockService.getScriptLock(); lock.waitLock(30000);
+    try {
+      const sh = fortschrittBlatt_(), n = sh.getLastRow() - 1, tags = n > 0 ? sh.getRange(2, 1, n, 1).getDisplayValues().map(r => r[0].trim()) : [];
+      let r = tags.indexOf(tag) + 2; if (r < 2) { r = sh.getLastRow() + 1; sh.getRange(r, 1).setNumberFormat('@').setValue(tag); }
+      const sp = { boss: 4, gameover: 5, badges: 6 }[feld], w = feld === 'badges' ? (Array.isArray(req.wert) ? req.wert : []).filter(b => REGELN.badges.some(x => x.id === b)).join(',') : (req.wert ? 'ja' : '');
+      sh.getRange(r, sp).setNumberFormat('@').setValue(w);
+    } finally { lock.releaseLock(); }
+    cacheLeeren_('snap'); cacheLeeren_('snapAlt');
+    return { ok: true, leitstand: leitstand_(snapshot_()).leitstand };
+  }
+  if (action === 'mebisVergleich') {   // v173: Gegenprobe Code gegen XP-Rechner
+    const a = leseXpRechner_(), b = snapshotAusCode_(), ab = [];
+    const tags = Array.from(new Set(Object.keys(a.profile).concat(Object.keys(b.profile))));
+    tags.forEach(t => { const x = a.profile[t], y = b.profile[t];
+      if (!x || !y) { ab.push({ tag: t, rechner: x ? x.xp : '–', code: y ? y.xp : '–' }); return; }
+      if (x.xp !== y.xp || x.level !== y.level || (a.done[t] || '') !== (b.done[t] || '')) ab.push({ tag: t, rechner: x.xp + ' XP / Lv ' + x.level, code: y.xp + ' XP / Lv ' + y.level }); });
+    return { ok: true, anzahl: tags.length, abweichungen: ab.slice(0, 40), mehr: Math.max(0, ab.length - 40), quelle: xpQuelle_() };
+  }
+  if (action === 'mebisQuelle') {   // v173: Umschalten zwischen XP-Rechner und Rechnung im Code
+    const q = req.quelle === 'code' ? 'code' : 'rechner';
+    if (q === 'code' && !fortschrittBlatt_().getLastRow()) return { ok: false, error: 'Bitte zuerst einmal einen Mebis-Bericht einlesen.' };
+    PropertiesService.getScriptProperties().setProperty('XP_QUELLE', q); cacheLeeren_('snap'); cacheLeeren_('snapAlt');
+    return { ok: true, quelle: q, leitstand: leitstand_(snapshot_()).leitstand };
+  }
+  return { ok: false, error: 'Unbekannte Aktion.' };
+}
+
+// ===================== v173: RECHNUNG IM CODE =====================
+// Blatt „Fortschritt“ (im Spielstand-Dokument, nur Gamertags): A Gamertag · B Klasse · C erledigte Quests (1/0 in der Reihenfolge von QUESTBUCH.quests)
+// D Boss besiegt · E Game over · F Badges von Hand · G Stand. B und C schreibt der Mebis-Import, D–F setzt die Lehrkraft im Leitstand.
+function xpQuelle_() { if (typeof PropertiesService === 'undefined') return 'rechner'; return PropertiesService.getScriptProperties().getProperty('XP_QUELLE') === 'code' ? 'code' : 'rechner'; }
+function fortschrittBlatt_() {
+  const ss = SpreadsheetApp.getActive(); let sh = ss.getSheetByName('Fortschritt');
+  if (!sh) { sh = ss.insertSheet('Fortschritt'); sh.getRange(1, 1, 1, 7).setValues([['Gamertag', 'Klasse', 'Quests (1 = erledigt)', 'Boss besiegt', 'Game over', 'Badges von Hand', 'Stand']]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  return sh;
+}
+function fortschrittLesen_() {
+  const sh = fortschrittBlatt_(), n = sh.getLastRow() - 1;
+  return n > 0 ? sh.getRange(2, 1, n, 7).getDisplayValues().filter(r => r[0].trim()) : [];
+}
+function fortschrittSchreiben_(werte, stand) {
+  const kopf = werte[0].map(v => String(v).trim()), spalte = {};
+  kopf.forEach((v, i) => { if (v && !(v in spalte)) spalte[v] = i; });
+  const klasse = {}; fingerLesen_().forEach(e => { klasse[e.t] = e.k; });
+  const alt = fortschrittLesen_(), zeilen = {}, reihe = [];
+  alt.forEach(r => { zeilen[r[0].trim()] = r; reihe.push(r[0].trim()); });
+  const jetzt = stand || new Date().toISOString();
+  werte.slice(1).forEach(r => { const tag = String(r[0] || '').trim(); if (!tag || tag === 'nicht zugeordnet') return;
+    const bits = QUESTBUCH.quests.map(q => (q.n in spalte) && String(r[spalte[q.n]]).trim() === 'Abgeschlossen' ? '1' : '0').join('');
+    const z = zeilen[tag] || [tag, '', '', '', '', '', '']; if (!zeilen[tag]) reihe.push(tag);
+    z[1] = klasse[tag] || z[1]; z[2] = bits; z[6] = jetzt; zeilen[tag] = z; });
+  const sh = fortschrittBlatt_(), out = reihe.map(t => zeilen[t]);
+  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 7).clearContent();
+  if (out.length) sh.getRange(2, 1, out.length, 7).setNumberFormat('@').setValues(out);
+  const fehlt = QUESTBUCH.quests.filter(q => !(q.n in spalte)).map(q => q.n);
+  if (fehlt.length) console.warn('Im Mebis-Bericht fehlen Quests:', fehlt.join(' | '));
+}
+function levelZu_(xp) { let lv = QUESTBUCH.levels[0]; QUESTBUCH.levels.forEach(e => { if (xp >= e.ab) lv = e; }); return lv; }
+function snapshotAusCode_() {
+  const Q = QUESTBUCH.quests, profile = {}, done = {}, reihe = []; let stand = '';
+  fortschrittLesen_().forEach(r => {
+    const tag = r[0].trim(), bits = (r[2] || '').padEnd(Q.length, '0').slice(0, Q.length), boss = !!r[3].trim(), go = !!r[4].trim();
+    const xp = go ? 0 : Q.reduce((a, q, i) => a + (bits.charAt(i) === '1' ? q.xp : 0), 0) + (boss ? QUESTBUCH.boss.xp : 0), lv = levelZu_(xp);
+    profile[tag] = { xp: xp, level: parseInt(lv.level, 10) || 0, stufe: lv.stufe, klasse: r[1].trim() }; done[tag] = bits; reihe.push(tag);
+    if (r[6] > stand) stand = r[6]; });
+  const ranks = {};
+  reihe.forEach(t => { const k = profile[t].klasse; if (!k) return; (ranks[k] = ranks[k] || []).push(t); });
+  Object.keys(ranks).forEach(k => { const pos = {}; ranks[k].forEach((t, i) => pos[t] = i); ranks[k].sort((a, b) => profile[b].xp - profile[a].xp || pos[a] - pos[b]); });
+  return { quests: Q.map(q => ({ n: q.n, ms: q.ms, hq: q.hq, xp: q.xp })), done: done, profile: profile, ranks: ranks,
+    levels: QUESTBUCH.levels.map(e => ({ ab: e.ab, level: String(e.level), stufe: e.stufe })), stand: stand, at: Date.now() };
+}
+// Handwerte (Boss, Game over, Badges) gehören in jedem Fall zum Profil, auch solange noch der XP-Rechner rechnet
+function handwerte_(snap) {
+  let rows = []; try { rows = fortschrittLesen_(); } catch (e) { return; }
+  snap.hand = {};
+  rows.forEach(r => { const tag = r[0].trim(), b = r[5].split(',').map(x => x.trim()).filter(Boolean), h = { boss: !!r[3].trim(), gameover: !!r[4].trim(), badges: b };
+    if (h.boss || h.gameover || b.length) snap.hand[tag] = h;
+    if (snap.profile[tag] && b.length) snap.profile[tag].badges = b; });
+}
+// Neues Schuljahr: Klassen und Gamertags in die Klassenblöcke des XP-Rechners (30 Zeilen je Klasse ab Zeile 3), keine Namen.
+function xpKlassenSchreiben_(liste) {
+  const xr = SpreadsheetApp.openById(XP_RECHNER_ID).getSheetByName(BLATT_XP), BLOECKE = 5, n = BLOECKE * 30;
+  const c = [], e = [], d = [];
+  for (let i = 0; i < n; i++) { c.push(['']); e.push(['']); d.push(['=IF(E' + (i + 3) + '="", " ", E' + (i + 3) + ')']); }
+  let k = 0;
+  liste.forEach(x => { const b = Number(x.b), j = Number(x.j); if (b >= 0 && b < BLOECKE && j >= 0 && j < 30) { c[b * 30 + j] = [String(x.k || '')]; e[b * 30 + j] = [String(x.t)]; k++; } });
+  xr.getRange(3, 3, n, 1).setValues(c); xr.getRange(3, 5, n, 1).setValues(e); xr.getRange(3, 4, n, 1).setFormulas(d);
+  cacheLeeren_('snap'); cacheLeeren_('snapAlt');
+  return k;
+}
+
 /** Einmal ausführen (und nach neuen Schülern erneut): legt Zugänge mit PINs an und baut die Zettel. Bestehende PINs bleiben unverändert. */
-function zugaengeAnlegen() {
+function zugaengeAnlegen() { const n = zugaengeAnlegen_(); SpreadsheetApp.getActive().toast(n + ' neue Zugänge angelegt. Zettel aktualisiert.', 'Alte Fabrik', 8); }
+function zugaengeAnlegen_() {
   const ss = SpreadsheetApp.getActive();
   let sh = ss.getSheetByName('Zugang');
   if (!sh) {
@@ -1004,7 +1222,7 @@ function zugaengeAnlegen() {
   standBlatt_();
   zettelErstellen();
   cacheLeeren_('zug');
-  SpreadsheetApp.getActive().toast(neu.length + ' neue Zugänge angelegt. Zettel aktualisiert.', 'Alte Fabrik', 8);
+  return neu.length;
 }
 
 /** Baut das Blatt "Zettel" zum Ausdrucken und Ausschneiden (3 Zettel pro Reihe). */

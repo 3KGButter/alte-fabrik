@@ -182,14 +182,69 @@ const MEBIS = (() => {
     };
   }
 
+
+  /* ---------- v173: Spielregeln, XP-Berechnung, Schüler von Hand ---------- */
+  const BADGE_TXT = b => b.krit || (b.hq ? 'alle Hauptquests in ' + b.hq.join(', ') : b.all ? 'alle Quests in ' + b.all.join(', ') : b.mecha ? 'Riesen-Mecha fertig gebaut (im Spiel)' : '');
+  function spielregeln() {
+    const Q = QUESTBUCH.quests, ms = [...new Set(Q.map(q => q.ms))];
+    const summe = Q.reduce((a, q) => a + q.xp, 0);
+    const teile = ms.map(m => { const l = Q.filter(q => q.ms === m), s = l.reduce((a, q) => a + q.xp, 0);
+      return `<tr class="lrms"><th colspan="3">${esc(m)}</th><th class="lrz">${s}</th></tr>` + l.map(q => `<tr><td>${esc(q.k)}</td><td>${esc(q.n)}</td><td>${q.hq ? '<b class="lrhq">Haupt</b>' : 'Neben'}</td><td class="lrz">${q.xp}</td></tr>`).join(''); }).join('');
+    const lv = QUESTBUCH.levels.map(e => `<tr><td>${esc(e.level)}</td><td>${esc(e.stufe)}</td><td class="lrz">ab ${e.ab}</td></tr>`).join('');
+    const bd = REGELN.badges.map(b => `<tr><td><i class="lrb ${b.color}"></i>${esc(b.name)}</td><td>${esc(BADGE_TXT(b))}</td></tr>`).join('');
+    dialog(`<h3>Spielregeln</h3>
+      <p>Alle Quests mit XP. Änderungen bitte über Claude, dann neu bereitstellen.</p>
+      <div class="lrtab"><table><thead><tr><th>Kürzel</th><th>Aktivität in Mebis</th><th>Art</th><th class="lrz">XP</th></tr></thead><tbody>${teile}
+      <tr class="lrms"><th colspan="3">${esc(QUESTBUCH.boss.n)} (von Hand)</th><th class="lrz">${QUESTBUCH.boss.xp}</th></tr>
+      <tr class="lrsum"><th colspan="3">Höchstens möglich</th><th class="lrz">${summe + QUESTBUCH.boss.xp}</th></tr></tbody></table></div>
+      <h4>Level</h4><div class="lrtab"><table><thead><tr><th>Level</th><th>Stufe</th><th class="lrz">XP</th></tr></thead><tbody>${lv}</tbody></table></div>
+      <p class="lrklein">Game over (von Hand) setzt die XP auf 0.</p>
+      <h4>Badges</h4><div class="lrtab"><table><tbody>${bd}</tbody></table></div>
+      <div class="lmbtns"><button class="lmbtn gold" data-zu>Schließen</button></div>`);
+  }
+  async function xpBerechnung() {
+    warten('Ich vergleiche den XP-Rechner mit der Rechnung im Code …');
+    const r = await api({ action: 'mebisVergleich' }); if (!r || !r.ok) return meldung('Keine Verbindung', esc((r && r.error) || 'Der Server antwortet nicht.'));
+    const n = r.abweichungen.length + r.mehr, code = r.quelle === 'code';
+    const liste = n ? `<div class="lrtab"><table><thead><tr><th>Gamertag</th><th>XP-Rechner</th><th>Code</th></tr></thead><tbody>${r.abweichungen.map(a => `<tr><td>${esc(a.tag)}</td><td>${esc(a.rechner)}</td><td>${esc(a.code)}</td></tr>`).join('')}</tbody></table></div>${r.mehr ? `<p>… und ${r.mehr} weitere.</p>` : ''}` : '';
+    const d = dialog(`<h3>XP-Berechnung</h3>
+      <p>Zurzeit rechnet <b>${code ? 'der Code' : 'der XP-Rechner (Tabelle)'}</b>.</p>
+      <p>Gegenprobe: <b>${r.anzahl - n}</b> von ${r.anzahl} Schülern stimmen überein${n ? `, <b>${n}</b> weichen ab` : ''}.</p>${liste}
+      <p class="lrklein">${code ? 'Zurück zum XP-Rechner geht jederzeit; Boss, Game over und Badges aus dem Leitstand zählen dann nicht.' : 'Nach dem Umschalten zählen Boss, Game over und Badges aus dem Leitstand. Die Haken im XP-Rechner werden nicht mehr gelesen.'}</p>
+      <div class="lmbtns"><button class="lmbtn" data-zu>Schließen</button><button class="lmbtn gold" data-q="${code ? 'rechner' : 'code'}">${code ? 'Zurück zum XP-Rechner' : 'Auf Code umschalten'}</button></div>`);
+    d.querySelector('[data-q]').onclick = async e => { const q = e.target.dataset.q; warten('Umschalten …');
+      const x = await api({ action: 'mebisQuelle', quelle: q }); if (!x || !x.ok) return meldung('Nicht umgeschaltet', esc((x && x.error) || 'Keine Verbindung.'));
+      if (nachImport) nachImport(x); meldung('Umgeschaltet', q === 'code' ? 'Die XP rechnet jetzt der Code.' : 'Die XP kommen wieder aus dem XP-Rechner.'); };
+  }
+  function schueler(tag, D) {
+    const h = ((D && D.hand) || {})[tag] || {}, code = D && D.quelle === 'code';
+    const hb = REGELN.badges.filter(b => b.id !== 'b8');
+    const d = dialog(`<h3>${esc(tag)}</h3>
+      ${code ? '' : '<p class="lrwarn">Die XP kommen noch aus dem XP-Rechner. Boss und Game over wirken erst nach dem Umschalten (Menü → XP-Berechnung); Badges gelten sofort.</p>'}
+      <label class="lrchk"><input type="checkbox" id="sBoss" ${h.boss ? 'checked' : ''}> Boss besiegt (+${QUESTBUCH.boss.xp} XP)</label>
+      <label class="lrchk"><input type="checkbox" id="sGo" ${h.gameover ? 'checked' : ''}> Game over (XP auf 0)</label>
+      <h4>Badges von Hand</h4>
+      ${hb.map(b => `<label class="lrchk"><input type="checkbox" data-b="${b.id}" ${(h.badges || []).indexOf(b.id) >= 0 ? 'checked' : ''}> <i class="lrb ${b.color}"></i>${esc(b.name)}<small>${esc(BADGE_TXT(b))}</small></label>`).join('')}
+      <p class="lrklein">Erreichte Badges kommen automatisch; ein Haken hier verleiht das Badge zusätzlich.</p>
+      <div class="lmbtns"><button class="lmbtn" data-zu>Abbrechen</button><button class="lmbtn gold" id="sOk">Speichern</button></div>`);
+    d.querySelector('#sOk').onclick = async () => {
+      const boss = d.querySelector('#sBoss').checked, go = d.querySelector('#sGo').checked, bg = [...d.querySelectorAll('[data-b]')].filter(i => i.checked).map(i => i.dataset.b);
+      const alt = { boss: !!h.boss, gameover: !!h.gameover, badges: (h.badges || []).join(',') };
+      const auf = []; if (boss !== alt.boss) auf.push(['boss', boss]); if (go !== alt.gameover) auf.push(['gameover', go]); if (bg.join(',') !== alt.badges) auf.push(['badges', bg]);
+      if (!auf.length) return schliessen();
+      warten('Speichern …'); let r = null;
+      for (const [feld, wert] of auf) { r = await api({ action: 'mebisSetze', schueler: tag, feld, wert }); if (!r || !r.ok) return meldung('Nicht gespeichert', esc((r && r.error) || 'Keine Verbindung.')); }
+      if (nachImport) nachImport(r); schliessen();
+    };
+  }
   function menue(knopf) {
     const offen = document.querySelector('.lmenue'); if (offen) { offen.remove(); return; }
     const m = document.createElement('div'); m.className = 'lmenue'; m.setAttribute('role', 'menu');
-    m.innerHTML = `<button role="menuitem" data-m="export">Mebis-Berichte (CSV) einlesen</button><button role="menuitem" data-m="klassen">Klassen einlesen</button>`;
+    m.innerHTML = `<button role="menuitem" data-m="export">Mebis-Berichte (CSV) einlesen</button><button role="menuitem" data-m="klassen">Klassen einlesen</button><button role="menuitem" data-m="regeln">Spielregeln</button><button role="menuitem" data-m="xp">XP-Berechnung</button>`;
     const r = knopf.getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px'; m.style.right = Math.max(6, innerWidth - r.right) + 'px';
-    m.onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; m.remove(); (b.dataset.m === 'export' ? exportEinlesen : klassenEinlesen)().catch(err => meldung('Fehler', esc(err.message || err))); };
+    m.onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; m.remove(); ({ export: exportEinlesen, klassen: klassenEinlesen, regeln: async () => spielregeln(), xp: xpBerechnung })[b.dataset.m]().catch(err => meldung('Fehler', esc(err.message || err))); };
     document.body.appendChild(m); setTimeout(() => document.addEventListener('pointerdown', function weg(e) { if (!m.contains(e.target) && e.target !== knopf && !knopf.contains(e.target)) { m.remove(); document.removeEventListener('pointerdown', weg); } }), 0);
   }
   function an(root, apiFn, nachher) { wurzel = root; api = apiFn; nachImport = nachher; }
-  return { an, menue, _test: { csv, finger, pruefwert, xlsxBlatt, norm } };
+  return { an, menue, schueler, spielregeln, _test: { csv, finger, pruefwert, xlsxBlatt, norm } };
 })();
