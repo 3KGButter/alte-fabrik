@@ -467,9 +467,9 @@ function kontext_(user) {
   if (user.demo) {
     // Demo: alle Quests erledigt (Level und Stufe aus der Leveltabelle des XP-Rechners)
     bits = snap.quests.map(() => '1').join('');
-    const xp = snap.quests.reduce((a, q) => a + (Number(q.xp) || 0), 0);
+    const xp = snap.quests.reduce((a, q) => a + (Number(q.xp) || 0), 0) + (snap.quests.some(q => q.ms === 'MS5') ? 0 : QUESTBUCH.boss.xp);   /* v177: Boss gehört zur Demo */
     let lv = { level: '16', stufe: 'Demo' }; (snap.levels || []).forEach(e => { if (xp >= e.ab) lv = e; });
-    prof = { xp: xp, level: parseInt(lv.level, 10) || 0, stufe: lv.stufe || 'Demo', klasse: 'Demo' };
+    prof = { xp: xp, level: parseInt(lv.level, 10) || 0, stufe: lv.stufe || 'Demo', klasse: 'Demo', boss: true };
   } else {
     bits = snap.done[user.tag] || '';
     prof = snap.profile[user.tag] || { xp: 0, level: 0, stufe: '', klasse: user.klasse };
@@ -513,7 +513,7 @@ function kontextAusQuests_(quests, prof, stand) {
   const allHq = ms => { const l = quests.filter(q => q.ms === ms && q.hq); return l.length > 0 && l.every(q => q.done); };
   const all = ms => { const l = quests.filter(q => q.ms === ms); return l.length > 0 && l.every(q => q.done); };
   const boss = quests.filter(q => q.ms === 'MS5');
-  const bossDefeated = boss.length > 0 && boss.every(q => q.done);
+  const bossDefeated = (boss.length > 0 && boss.every(q => q.done)) || !!(prof && prof.boss);   /* v177: in der Rechnung im Code ist der Boss ein Haken (prof.boss), keine Quest */
   const areas = { ms1: true, ms2: allHq('MS1') };
   areas.ms3 = areas.ms2 && allHq('MS2');
   areas.ms4 = areas.ms3 && allHq('MS3');

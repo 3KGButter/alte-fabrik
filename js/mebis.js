@@ -205,7 +205,7 @@ const MEBIS = (() => {
   async function xpBerechnung() {
     warten('Ich vergleiche den XP-Rechner mit der Rechnung im Code …');
     const r = await api({ action: 'mebisVergleich' }); if (!r || !r.ok) return meldung('Keine Verbindung', esc((r && r.error) || 'Der Server antwortet nicht.'));
-    const n = r.abweichungen.length + r.mehr, code = r.quelle === 'code', vs = r.vorschlag || [];
+    const n = r.abweichungen.length + r.mehr, code = r.quelle === 'code', vs = code ? [] : (r.vorschlag || []);   /* v177: nach dem Umschalten gelten nur noch die Haken im Leitstand */
     const liste = n ? `<div class="lrtab"><table><thead><tr><th>Gamertag</th><th>XP-Rechner</th><th>Code</th><th>Grund</th></tr></thead><tbody>${r.abweichungen.map(a => `<tr><td>${esc(a.tag)}</td><td>${esc(a.rechner)}</td><td>${esc(a.code)}</td><td>${esc(a.grund || '')}</td></tr>`).join('')}</tbody></table></div>${r.mehr ? `<p>… und ${r.mehr} weitere.</p>` : ''}` : '';
     const vliste = vs.length ? `<h4>Haken aus dem XP-Rechner</h4><p>${vs.length === 1 ? 'Bei 1 Schüler steht' : `Bei ${vs.length} Schülern stehen`} im XP-Rechner andere Haken als im Leitstand:</p><div class="lrtab"><table><tbody>${vs.map(v => `<tr><td>${esc(v.tag)}</td><td>${esc(v.text)}</td></tr>`).join('')}</tbody></table></div>` : '';
     const d = dialog(`<h3>XP-Berechnung</h3>

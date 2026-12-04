@@ -621,7 +621,7 @@
     const list = badgeList(), got = list.filter(b => b.ok).length;
     return `<h2>Ehrentafel</h2><p>${got} von ${list.length} Badges verdient. Tippe ein Badge an.</p><canvas id="bcv" width="${BADGEROOM.W}" height="${BADGEROOM.H}" aria-label="Ehrentafel mit Badges"></canvas><p class="bcap" id="bcap"></p>`;
   }
-  function badgeHint(b) { if (b.mecha) return 'den Riesen-Mecha im Kraftwerk fertig bauen'; if (b.hq) return 'alle Hauptquests ' + b.hq.join(', '); if (b.all) return 'alle Quests ' + b.all[0] + '–' + b.all[b.all.length - 1]; return b.quest.replace(/\\./g, '.').replace(/\\s\*/g, ' ') + ' bestanden'; }
+  function badgeHint(b) { if (b.mecha) return 'den Riesen-Mecha im Kraftwerk fertig bauen'; if (b.hq) return 'alle Hauptquests ' + b.hq.join(', '); if (b.all) return 'alle Quests ' + b.all[0] + '–' + b.all[b.all.length - 1]; if (b.boss) return 'den Boss der 1. Arbeitsprobe besiegen'; if (b.hand) return 'die 2. Arbeitsprobe (CAD) bestehen'; return b.quest ? b.quest.replace(/\\./g, '.').replace(/\\s\*/g, ' ') + ' bestanden' : ''; }   /* v177: Badges ohne quest (Boss, von Hand) */
   function placedHTML(p) { const d = R().catalog[p.item], nm = esc(d ? d.name : p.item); return `<h2>${nm}</h2><p>Wegräumen? Es kommt zurück in den Katalog. Dort kannst du es auch zum halben Preis verkaufen.</p><div class="cat one"><div class="catimg"><canvas data-prev="${p.item}" width="1" height="1"></canvas></div><b>${nm}</b><div class="catbtns"><button class="btn x icon place" data-act="unplace" data-id="${p.m}:${p.slot}:${p.lvl || 0}" aria-label="${nm} wegräumen" title="Wegräumen">${ICO_TAKE}</button></div></div>`; }
   function menuHTML() {
     const u = D.user;
