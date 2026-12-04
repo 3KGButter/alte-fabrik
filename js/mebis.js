@@ -222,33 +222,70 @@ const MEBIS = (() => {
   }
   function schueler(tag, D) {
     const h = ((D && D.hand) || {})[tag] || {}, code = D && D.quelle === 'code';
-    const hb = REGELN.badges.filter(b => b.id !== 'b8');
+    const hb = REGELN.badges.filter(b => b.id !== 'b8'), er = ((D && D.erreicht) || {})[tag] || [];
     const d = dialog(`<h3>${esc(tag)}</h3>
-      ${code ? '' : '<p class="lrwarn">Die XP kommen noch aus dem XP-Rechner. Boss und Game over wirken erst nach dem Umschalten (Menü → XP-Berechnung); Badges gelten sofort.</p>'}
+      ${code ? '' : '<p class="lrwarn">Die XP kommen noch aus dem XP-Rechner. Boss und Game over wirken erst nach dem Umschalten (Menü → XP-Berechnung).</p>'}
       <label class="lrchk"><input type="checkbox" id="sBoss" ${h.boss ? 'checked' : ''}> Boss besiegt (+${QUESTBUCH.boss.xp} XP)</label>
       <label class="lrchk"><input type="checkbox" id="sGo" ${h.gameover ? 'checked' : ''}> Game over (XP auf 0)</label>
-      <h4>Badges von Hand</h4>
-      ${hb.map(b => `<label class="lrchk"><input type="checkbox" data-b="${b.id}" ${(h.badges || []).indexOf(b.id) >= 0 ? 'checked' : ''}> <i class="lrb ${b.color}"></i>${esc(b.name)}<small>${esc(BADGE_TXT(b))}</small></label>`).join('')}
-      <p class="lrklein">Erreichte Badges kommen automatisch; ein Haken hier verleiht das Badge zusätzlich.</p>
+      <h4>Badges</h4>
+      ${hb.map(b => { const auto = er.indexOf(b.id) >= 0;
+        if (b.hand) return `<label class="lrchk"><input type="checkbox" data-b="${b.id}" ${(h.badges || []).indexOf(b.id) >= 0 ? 'checked' : ''}> <i class="lrb ${b.color}"></i>${esc(b.name)}<small>${esc(BADGE_TXT(b))}</small></label>`;
+        return `<div class="lrchk lrfest${auto ? ' lrauto' : ''}"><span class="lrsym">${auto ? '✓' : '–'}</span><i class="lrb ${b.color}"></i>${esc(b.name)}<small>${auto ? 'erreicht' : esc(BADGE_TXT(b))}</small></div>`; }).join('')}
+      <p class="lrklein">Die Badges kommen automatisch aus den Quests, Papierkonstrukt mit dem Boss-Haken. Nur Katapult vergibst du von Hand.</p>
       <div class="lmbtns"><button class="lmbtn" data-zu>Abbrechen</button><button class="lmbtn gold" id="sOk">Speichern</button></div>`);
     d.querySelector('#sOk').onclick = async () => {
       const boss = d.querySelector('#sBoss').checked, go = d.querySelector('#sGo').checked, bg = [...d.querySelectorAll('[data-b]')].filter(i => i.checked).map(i => i.dataset.b);
       const alt = { boss: !!h.boss, gameover: !!h.gameover, badges: (h.badges || []).join(',') };
       const auf = []; if (boss !== alt.boss) auf.push(['boss', boss]); if (go !== alt.gameover) auf.push(['gameover', go]); if (bg.join(',') !== alt.badges) auf.push(['badges', bg]);
       if (!auf.length) return schliessen();
-      warten('Speichern …'); let r = null;
-      for (const [feld, wert] of auf) { r = await api({ action: 'mebisSetze', schueler: tag, feld, wert }); if (!r || !r.ok) return meldung('Nicht gespeichert', esc((r && r.error) || 'Keine Verbindung.')); }
+      warten('Speichern …'); const e = { schueler: tag }; auf.forEach(([f, w]) => { e[f] = w; });
+      const r = await api({ action: 'mebisSetzeViele', liste: [e] }); if (!r || !r.ok) return meldung('Nicht gespeichert', esc((r && r.error) || 'Keine Verbindung.'));
       if (nachImport) nachImport(r); schliessen();
     };
+  }
+
+  /* v175: ganze Klasse auf einmal: Boss, Katapult (2. Arbeitsprobe), Game over – ein Speichern */
+  function klasseBearbeiten(D, kl) {
+    const K = (D && D.klassen) || []; if (!K.length) return meldung('Keine Klassen', 'Bitte zuerst Klassen und einen Mebis-Bericht einlesen.');
+    kl = kl && K.some(k => k.klasse === kl) ? kl : K[0].klasse;
+    const k = K.find(x => x.klasse === kl), H = (D.hand || {}), code = D.quelle === 'code';
+    const zeile = e => { const h = H[e.tag] || {}, b7 = (h.badges || []).indexOf('b7') >= 0;
+      return `<tr data-t="${esc(e.tag)}"><td>${esc(e.tag)}</td><td class="lrc"><input type="checkbox" data-f="boss" ${h.boss ? 'checked' : ''}></td><td class="lrc"><input type="checkbox" data-f="b7" ${b7 ? 'checked' : ''}></td><td class="lrc"><input type="checkbox" data-f="gameover" ${h.gameover ? 'checked' : ''}></td></tr>`; };
+    const d = dialog(`<h3>Klasse bearbeiten</h3>
+      <div class="lrkl">${K.map(x => `<button class="lmbtn${x.klasse === kl ? ' gold' : ''}" data-kl="${esc(x.klasse)}">${esc(x.klasse)}</button>`).join('')}</div>
+      ${code ? '' : '<p class="lrwarn">Die XP kommen noch aus dem XP-Rechner. Boss und Game over wirken erst nach dem Umschalten.</p>'}
+      <div class="lrtab"><table class="lrklt"><thead><tr><th>Gamertag</th><th class="lrc">Boss<br><small>+${QUESTBUCH.boss.xp} XP</small></th><th class="lrc">Katapult<br><small>2. Arbeitsprobe</small></th><th class="lrc">Game<br>over</th></tr>
+      <tr class="lralle"><td>alle</td><td class="lrc"><input type="checkbox" data-alle="boss"></td><td class="lrc"><input type="checkbox" data-alle="b7"></td><td></td></tr></thead>
+      <tbody>${k.liste.map(zeile).join('')}</tbody></table></div>
+      <p class="lrklein">Erst alle anhaken, dann einzelne wieder herausnehmen. Gespeichert wird alles auf einmal.</p>
+      <div class="lmbtns"><button class="lmbtn" data-zu>Abbrechen</button><button class="lmbtn gold" id="kOk">Speichern</button></div>`);
+    const boxen = f => [...d.querySelectorAll(`tbody [data-f="${f}"]`)];
+    const alleStand = () => ['boss', 'b7'].forEach(f => { const b = boxen(f), a = d.querySelector(`[data-alle="${f}"]`); a.checked = b.length && b.every(x => x.checked); a.indeterminate = !a.checked && b.some(x => x.checked); });
+    d.querySelectorAll('[data-alle]').forEach(a => a.onchange = () => { boxen(a.dataset.alle).forEach(x => { x.checked = a.checked; }); });
+    d.querySelectorAll('tbody input').forEach(x => x.addEventListener('change', alleStand)); alleStand();
+    const sammeln = () => { const liste = [];
+      d.querySelectorAll('tbody tr').forEach(tr => { const t = tr.dataset.t, h = H[t] || {}, e = { schueler: t }; let an = false;
+        const boss = tr.querySelector('[data-f="boss"]').checked, go = tr.querySelector('[data-f="gameover"]').checked, b7 = tr.querySelector('[data-f="b7"]').checked;
+        if (boss !== !!h.boss) { e.boss = boss; an = true; }
+        if (go !== !!h.gameover) { e.gameover = go; an = true; }
+        const alt = h.badges || []; if (b7 !== (alt.indexOf('b7') >= 0)) { e.badges = alt.filter(b => b !== 'b7').concat(b7 ? ['b7'] : []); an = true; }
+        if (an) liste.push(e); });
+      return liste; };
+    d.querySelectorAll('[data-kl]').forEach(b => b.onclick = () => { if (sammeln().length && !confirm0()) return; klasseBearbeiten(D, b.dataset.kl); });
+    function confirm0() { const p = d.querySelector('.lrklein'); if (p.dataset.w) return true; p.dataset.w = 1; p.innerHTML = '<b class="lrhq">Noch nicht gespeichert.</b> Nochmal tippen verwirft die Änderungen.'; return false; }
+    d.querySelector('#kOk').onclick = async () => { const liste = sammeln(); if (!liste.length) return schliessen();
+      warten(`Speichere ${liste.length} Schüler …`);
+      const r = await api({ action: 'mebisSetzeViele', liste }); if (!r || !r.ok) return meldung('Nicht gespeichert', esc((r && r.error) || 'Keine Verbindung.'));
+      if (nachImport) nachImport(r); schliessen(); };
   }
   function menue(knopf) {
     const offen = document.querySelector('.lmenue'); if (offen) { offen.remove(); return; }
     const m = document.createElement('div'); m.className = 'lmenue'; m.setAttribute('role', 'menu');
-    m.innerHTML = `<button role="menuitem" data-m="export">Mebis-Berichte (CSV) einlesen</button><button role="menuitem" data-m="klassen">Klassen einlesen</button><button role="menuitem" data-m="regeln">Spielregeln</button><button role="menuitem" data-m="xp">XP-Berechnung</button>`;
+    m.innerHTML = `<button role="menuitem" data-m="export">Mebis-Berichte (CSV) einlesen</button><button role="menuitem" data-m="klassen">Klassen einlesen</button><button role="menuitem" data-m="klasse">Klasse bearbeiten</button><button role="menuitem" data-m="regeln">Spielregeln</button><button role="menuitem" data-m="xp">XP-Berechnung</button>`;
     const r = knopf.getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px'; m.style.right = Math.max(6, innerWidth - r.right) + 'px';
-    m.onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; m.remove(); ({ export: exportEinlesen, klassen: klassenEinlesen, regeln: async () => spielregeln(), xp: xpBerechnung })[b.dataset.m]().catch(err => meldung('Fehler', esc(err.message || err))); };
+    m.onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; m.remove(); ({ export: exportEinlesen, klassen: klassenEinlesen, regeln: async () => spielregeln(), klasse: async () => klasseBearbeiten(window.LEIT_DATEN && window.LEIT_DATEN(), window.LEIT_KLASSE && window.LEIT_KLASSE()), xp: xpBerechnung })[b.dataset.m]().catch(err => meldung('Fehler', esc(err.message || err))); };
     document.body.appendChild(m); setTimeout(() => document.addEventListener('pointerdown', function weg(e) { if (!m.contains(e.target) && e.target !== knopf && !knopf.contains(e.target)) { m.remove(); document.removeEventListener('pointerdown', weg); } }), 0);
   }
   function an(root, apiFn, nachher) { wurzel = root; api = apiFn; nachImport = nachher; }
-  return { an, menue, schueler, spielregeln, _test: { csv, finger, pruefwert, xlsxBlatt, norm } };
+  return { an, menue, schueler, spielregeln, klasseBearbeiten, _test: { csv, finger, pruefwert, xlsxBlatt, norm } };
 })();

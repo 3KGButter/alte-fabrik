@@ -68,7 +68,7 @@ const LEITSTAND = (() => {
     }
     if (pg.id.startsWith('kl:')) {
       const k = D.klassen[pg.kl], half = Math.ceil(k.liste.length / 2);
-      const zeile = e => { const n = naechstes(e.xp), h = (D.hand || {})[e.tag] || {}; return `<li class="${e.p <= 3 ? 'lp' + e.p : ''}${h.boss || h.gameover || (h.badges || []).length ? ' lhand' : ''}" data-tag="${esc(e.tag)}"><span class="lplatz">${e.p}</span><span class="ltag">${esc(e.tag)}</span>${lvSpan(e.level)}<span class="lxp">${fmt(e.xp)}</span>${n && !istGO(e.level) ? `<span class="lnext" title="${n.max ? 'höchstes Level' : 'noch ' + fmt(n.rest) + ' XP'}"><i style="width:${(n.pct * 100).toFixed(0)}%"></i></span>` : '<span class="lnext lleerb" aria-hidden="true"></span>'}</li>`; };
+      const zeile = e => { const n = naechstes(e.xp); return `<li class="${e.p <= 3 ? 'lp' + e.p : ''}" data-tag="${esc(e.tag)}"><span class="lplatz">${e.p}</span><span class="ltag">${esc(e.tag)}</span>${lvSpan(e.level)}<span class="lxp">${fmt(e.xp)}</span>${n && !istGO(e.level) ? `<span class="lnext" title="${n.max ? 'höchstes Level' : 'noch ' + fmt(n.rest) + ' XP'}"><i style="width:${(n.pct * 100).toFixed(0)}%"></i></span>` : '<span class="lnext lleerb" aria-hidden="true"></span>'}</li>`; };
       const cols = k.liste.length > 12 ? [k.liste.slice(0, half), k.liste.slice(half)] : [k.liste];
       return `<div class="lklkopf" style="--kf:${klFarbe(k.klasse)}"><span>${fmt(k.anzahl)} Schüler</span><span>${fmt(k.summe)} XP zusammen</span><span title="ohne Schüler mit 0 XP">Ø ${fmt(schnitt(k))} XP</span><span class="lklhint">Balken: Weg bis zum nächsten Level</span></div>
         <div class="lspalten" style="--rows:${Math.max(8, cols[0].length)}">${cols.map(c => `<ol class="lliste lkl" start="${c[0] ? c[0].p : 1}">${c.map(zeile).join('')}</ol>`).join('')}</div>`;
@@ -263,6 +263,7 @@ const LEITSTAND = (() => {
     const dk = root.querySelector('#lDaten');
     if (typeof MEBIS !== 'undefined' && window.LEIT_API && window.crypto && crypto.subtle) {
       root.addEventListener('click', e => { const li = e.target.closest('.ltafel li[data-tag]'); if (li && !e.target.closest('.lmodal')) { SFX.play('click'); MEBIS.schueler(li.dataset.tag, D); } });   /* v173: Schüler antippen: Boss, Game over, Badges von Hand */
+      window.LEIT_DATEN = () => D; window.LEIT_KLASSE = () => { const id = pages[idx] && pages[idx].id; return id && id.indexOf('kl:') === 0 ? id.slice(3) : ''; };   /* v175: für „Klasse bearbeiten“ */
       MEBIS.an(root, window.LEIT_API, r => { if (r && r.leitstand) { const id = pages[idx] && pages[idx].id; D = r.leitstand; pages = seitenBauen(); const j = pages.findIndex(p => p.id === id); idx = j >= 0 ? j : 0; zeigen(0); uhr(); } });
       dk.onclick = () => { SFX.play('click'); ausBereit = 0; const a = root.querySelector('#lAus'); a.classList.remove('warn'); a.setAttribute('aria-label', 'Abmelden'); MEBIS.menue(dk); };
     } else dk.hidden = true;

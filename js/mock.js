@@ -102,6 +102,7 @@ window.MockServer = (() => {
     if (req.action === 'mebisImport') { m.letzter = { zeilen: req.zeilen.length - 1, spalten: req.zeilen[0].length, beispiel: req.zeilen.slice(1, 4).map(r => r.slice(0, 6)) }; localStorage.setItem(K, JSON.stringify(m)); return { ok: true, zeilen: req.zeilen.length - 1, mock: true }; }
     if (req.action === 'mebisSetze') { m.hand = m.hand || {}; const h = m.hand[req.schueler] = m.hand[req.schueler] || {}; h[req.feld] = req.feld === 'badges' ? (req.wert || []) : !!req.wert; localStorage.setItem(K, JSON.stringify(m)); return { ok: true, leitstand: leitstandMock().leitstand, mock: true }; }   /* v173 */
     if (req.action === 'mebisQuelle') { m.quelle = req.quelle === 'code' ? 'code' : 'rechner'; localStorage.setItem(K, JSON.stringify(m)); return { ok: true, quelle: m.quelle, leitstand: leitstandMock().leitstand, mock: true }; }
+    if (req.action === 'mebisSetzeViele') { m.hand = m.hand || {}; (req.liste || []).forEach(e => { const h = m.hand[e.schueler] = m.hand[e.schueler] || {}; ['boss', 'gameover'].forEach(f => { if (f in e) h[f] = !!e[f]; }); if ('badges' in e) h.badges = e.badges || []; }); localStorage.setItem(K, JSON.stringify(m)); return { ok: true, leitstand: leitstandMock().leitstand, mock: true }; }   /* v175 */
     if (req.action === 'mebisUebernehmen') { m.hand = m.hand || {}; (m.hand['Hebelheld'] = m.hand['Hebelheld'] || {}).gameover = true; localStorage.setItem(K, JSON.stringify(m)); return { ok: true, uebernommen: 1, leitstand: leitstandMock().leitstand, mock: true }; }
     if (req.action === 'mebisVergleich') { const h = (m.hand || {})['Hebelheld'] || {}; return { ok: true, anzahl: 88, abweichungen: [], mehr: 0, quelle: m.quelle || 'rechner', mock: true, vorschlag: h.gameover ? [] : [{ tag: 'Hebelheld', text: 'Game over' }] }; }
     return { ok: false, error: 'Unbekannte Aktion.' };
@@ -118,7 +119,8 @@ window.MockServer = (() => {
     const hand = m.hand || {}, code = m.quelle === 'code';   /* v173: Werte von Hand wie im Blatt „Fortschritt“ */
     Object.keys(hand).forEach(t => { const h = hand[t], p = profile[t]; if (!p) return;
       if (code) { p.xp = h.gameover ? 0 : p.xp + (h.boss ? QUESTBUCH.boss.xp : 0); const l = lvl(p.xp); p.level = parseInt(l.level, 10) || 0; p.stufe = l.stufe; }
-      if ((h.badges || []).length) p.badges = h.badges; });
+      if ((h.badges || []).length) p.badges = h.badges;
+      if (h.boss) p.boss = true; });
     const snap = { quests: QUESTS, done, profile, ranks: {}, levels: LV, stand: new Date().toISOString(), at: Date.now() };
     const r = leitstand_(snap); r.leitstand.badges.forEach(b => { if (b.id === 'b8') b.anzahl = 6; }); r.leitstand.hand = hand; r.leitstand.quelle = code ? 'code' : 'rechner'; r.mock = true; return r;
   }

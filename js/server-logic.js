@@ -132,8 +132,8 @@ const REGELN = {
     { id: 'b3', name: 'Drei mal das gleiche Teil?',  color: 'silber', hq: ['MS3'] },
     { id: 'b4', name: 'Ein fleißiges Bienchen!',     color: 'gold',   all: ['MS1', 'MS2', 'MS3'] },
     { id: 'b5', name: 'Du bist ein Überflieger!',    color: 'gold',   all: ['MS1', 'MS2', 'MS3', 'MS4'] },
-    { id: 'b6', name: 'Bossgegner Papierkonstrukt',  color: 'gold',   hand: true, krit: '1. Arbeitsprobe bestanden (vergibt die Lehrkraft)' },   // v173: von Hand im Leitstand
-    { id: 'b7', name: 'Bossgegner Katapult',         color: 'gold',   hand: true, krit: '2. Arbeitsprobe bestanden (vergibt die Lehrkraft)' },   // v173: von Hand im Leitstand
+    { id: 'b6', name: 'Bossgegner Papierkonstrukt',  color: 'gold',   boss: true, krit: 'Boss der 1. Arbeitsprobe besiegt (Haken „Boss besiegt“)' },   // v175: kommt mit dem Boss-Haken
+    { id: 'b7', name: 'Bossgegner Katapult',         color: 'gold',   hand: true, krit: '2. Arbeitsprobe (CAD) bestanden – vergibt die Lehrkraft' },   // v173: einziges Badge von Hand
     { id: 'b8', name: 'Mecha-Ingenieur',             color: 'gold',   mecha: true }   // Riesen-Mecha fertig gebaut
   ]
 };
@@ -527,6 +527,7 @@ function kontextAusQuests_(quests, prof, stand) {
     else if (b.all) ok = b.all.every(all);
     else if (b.quest) { const re = new RegExp(b.quest, 'i'); const l = quests.filter(q => re.test(q.n)); ok = l.length > 0 && l.every(q => q.done); }
     if (prof && Array.isArray(prof.badges) && prof.badges.indexOf(b.id) >= 0) ok = true;   /* v173: von Hand verliehen (Leitstand) */
+    if (b.boss && prof && prof.boss) ok = true;   /* v175: Boss besiegt → Papierkonstrukt */
     return { id: b.id, ok: ok };
   });
   return { quests: quests, profile: prof, areas: areas, bossDefeated: bossDefeated, stand: stand, badges: badges };
@@ -566,10 +567,12 @@ function leitstand_(snap) {
   /* v159: Game over (Level † bzw. 0) zählt bei Schülern, Quests, Badges und XP-Summe nicht mehr mit; in den Ranglisten stehen sie weiter mit Kreuz */
   const imSpiel = t => !(prof[t] && (prof[t].level || 0) === 0), aktiv = tags.filter(imSpiel);
   const gesamt = aktiv.reduce((a, t) => a + (prof[t].xp || 0), 0);
-  let quests = 0; const zaehl = {}; REGELN.badges.forEach(b => zaehl[b.id] = 0);
-  Object.keys(snap.done || {}).filter(imSpiel).forEach(t => {
-    const bits = snap.done[t]; quests += (bits.match(/1/g) || []).length;
-    const qs = snap.quests.map((q, i) => Object.assign({}, q, { done: bits.charAt(i) === '1' }));
+  let quests = 0; const zaehl = {}, erreicht = {}; REGELN.badges.forEach(b => zaehl[b.id] = 0);
+  Object.keys(snap.done || {}).forEach(t => {
+    const bits = snap.done[t], qs = snap.quests.map((q, i) => Object.assign({}, q, { done: bits.charAt(i) === '1' }));
+    erreicht[t] = kontextAusQuests_(qs, Object.assign({}, prof[t] || {}, { badges: [] }), '').badges.filter(b => b.ok && b.id !== 'b8').map(b => b.id);   /* v175: automatisch erreichte Badges (ohne Haken von Hand) */
+    if (!imSpiel(t)) return;
+    quests += (bits.match(/1/g) || []).length;
     kontextAusQuests_(qs, prof[t] || {}, '').badges.forEach(b => { if (b.ok && b.id !== 'b8') zaehl[b.id]++; });
   });
   try {   // Mecha-Ingenieur steht nur im Spielstand
@@ -579,7 +582,7 @@ function leitstand_(snap) {
   return { ok: true, leitstand: {
     klassen: klassen, top: top, gesamtXp: gesamt, schueler: aktiv.length, quests: quests,
     levels: snap.levels || [], badges: REGELN.badges.map(b => ({ id: b.id, name: b.name, color: b.color, anzahl: zaehl[b.id] })),
-    stand: snap.stand, at: snap.at, quelle: xpQuelle_(), hand: snap.hand || {} } };
+    stand: snap.stand, at: snap.at, quelle: xpQuelle_(), hand: snap.hand || {}, erreicht: erreicht } };
 }
 
 // Demo-Zugang der Lehrkraft: alle Gebäude sind repariert (Maschinen, Lager und Deko bleiben zum Ausprobieren)
@@ -1109,6 +1112,25 @@ function mebis_(action, req) {
     cacheLeeren_('snap'); cacheLeeren_('snapAlt');
     return { ok: true, leitstand: leitstand_(snapshot_()).leitstand };
   }
+  if (action === 'mebisSetzeViele') {   // v175: mehrere Schüler auf einmal (Klassenfenster): [{schueler, boss?, gameover?, badges?}]
+    const liste = Array.isArray(req.liste) ? req.liste : [];
+    if (!liste.length) return { ok: false, error: 'Keine Änderungen.' };
+    const lock = LockService.getScriptLock(); lock.waitLock(30000);
+    try {
+      const sh = fortschrittBlatt_(), n = sh.getLastRow() - 1;
+      const rows = n > 0 ? sh.getRange(2, 1, n, 7).getDisplayValues() : [], idx = {};
+      rows.forEach((r, i) => { idx[r[0].trim()] = i; });
+      liste.forEach(e => { const tag = String(e.schueler || '').trim(); if (!tag) return;
+        let i = idx[tag]; if (i === undefined) { i = rows.length; rows.push([tag, '', '', '', '', '', '']); idx[tag] = i; }
+        const z = rows[i];
+        if ('boss' in e) z[3] = e.boss ? 'ja' : '';
+        if ('gameover' in e) z[4] = e.gameover ? 'ja' : '';
+        if ('badges' in e) z[5] = (Array.isArray(e.badges) ? e.badges : []).filter(b => REGELN.badges.some(x => x.id === b)).join(','); });
+      if (rows.length) sh.getRange(2, 1, rows.length, 7).setNumberFormat('@').setValues(rows);
+    } finally { lock.releaseLock(); }
+    cacheLeeren_('snap'); cacheLeeren_('snapAlt');
+    return { ok: true, leitstand: leitstand_(snapshot_()).leitstand };
+  }
   if (action === 'mebisVergleich' || action === 'mebisUebernehmen') {   // v173: Gegenprobe Code gegen XP-Rechner (Quests nach Namen; Boss und Game over getrennt)
     const a = leseXpRechner_(), b = snapshotAusCode_(), Q = QUESTBUCH.quests, ab = [], vorschlag = [];
     const hand = {}; fortschrittLesen_().forEach(r => { hand[r[0].trim()] = { boss: !!String(r[3]).trim(), gameover: !!String(r[4]).trim() }; });
@@ -1198,7 +1220,8 @@ function handwerte_(snap) {
   snap.hand = {};
   rows.forEach(r => { const tag = r[0].trim(), b = r[5].split(',').map(x => x.trim()).filter(Boolean), h = { boss: !!r[3].trim(), gameover: !!r[4].trim(), badges: b };
     if (h.boss || h.gameover || b.length) snap.hand[tag] = h;
-    if (snap.profile[tag] && b.length) snap.profile[tag].badges = b; });
+    if (snap.profile[tag] && b.length) snap.profile[tag].badges = b;
+    if (snap.profile[tag] && h.boss) snap.profile[tag].boss = true; });
 }
 // Neues Schuljahr: Klassen und Gamertags in die Klassenblöcke des XP-Rechners (30 Zeilen je Klasse ab Zeile 3), keine Namen.
 function xpKlassenSchreiben_(liste) {

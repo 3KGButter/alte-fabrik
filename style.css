@@ -667,4 +667,14 @@ html.leitmodus, html.leitmodus body { background: #141826; overflow: hidden; }
 .lrb { display: inline-block; width: .8em; height: .8em; margin-right: .4em; border-radius: 50%; vertical-align: -.05em; background: #c98a4a; }
 .lrb.silber { background: #c8ced8; } .lrb.gold { background: #f1c75a; }
 .ltafel li[data-tag] { cursor: pointer; }
-.ltafel li.lhand .ltag::after { content: " ✎"; color: #ffcf6a; font-size: .8em; }
+.lrchk.lrfest { opacity: .6; }
+.lrchk.lrauto { opacity: 1; }
+.lrsym { width: 1.3em; margin: 0 3px; text-align: center; font-weight: 600; color: #8fd18f; }
+.lrfest:not(.lrauto) .lrsym { color: #6b7590; }
+.lrchk.lrauto small { color: #8fd18f; opacity: 1; }
+.lrkl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 .8em; }
+.lrkl .lmbtn { padding: .35em .8em; min-width: 0; }
+.lrklt .lrc { text-align: center; width: 5.5em; }
+.lrklt th small { font-weight: 400; opacity: .7; font-size: .75em; }
+.lrklt input { width: 1.4em; height: 1.4em; accent-color: #e0b04f; }
+.lralle td { background: #182238; color: #ffcf6a; }
