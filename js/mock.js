@@ -102,7 +102,8 @@ window.MockServer = (() => {
     if (req.action === 'mebisImport') { m.letzter = { zeilen: req.zeilen.length - 1, spalten: req.zeilen[0].length, beispiel: req.zeilen.slice(1, 4).map(r => r.slice(0, 6)) }; localStorage.setItem(K, JSON.stringify(m)); return { ok: true, zeilen: req.zeilen.length - 1, mock: true }; }
     if (req.action === 'mebisSetze') { m.hand = m.hand || {}; const h = m.hand[req.schueler] = m.hand[req.schueler] || {}; h[req.feld] = req.feld === 'badges' ? (req.wert || []) : !!req.wert; localStorage.setItem(K, JSON.stringify(m)); return { ok: true, leitstand: leitstandMock().leitstand, mock: true }; }   /* v173 */
     if (req.action === 'mebisQuelle') { m.quelle = req.quelle === 'code' ? 'code' : 'rechner'; localStorage.setItem(K, JSON.stringify(m)); return { ok: true, quelle: m.quelle, leitstand: leitstandMock().leitstand, mock: true }; }
-    if (req.action === 'mebisVergleich') { const n = Object.keys(leitstandMock().leitstand.hand || {}).length; return { ok: true, anzahl: 88, abweichungen: [], mehr: 0, quelle: m.quelle || 'rechner', mock: true, n }; }
+    if (req.action === 'mebisUebernehmen') { m.hand = m.hand || {}; (m.hand['Hebelheld'] = m.hand['Hebelheld'] || {}).gameover = true; localStorage.setItem(K, JSON.stringify(m)); return { ok: true, uebernommen: 1, leitstand: leitstandMock().leitstand, mock: true }; }
+    if (req.action === 'mebisVergleich') { const h = (m.hand || {})['Hebelheld'] || {}; return { ok: true, anzahl: 88, abweichungen: [], mehr: 0, quelle: m.quelle || 'rechner', mock: true, vorschlag: h.gameover ? [] : [{ tag: 'Hebelheld', text: 'Game over' }] }; }
     return { ok: false, error: 'Unbekannte Aktion.' };
   }
   function leitstandMock() {

@@ -205,13 +205,17 @@ const MEBIS = (() => {
   async function xpBerechnung() {
     warten('Ich vergleiche den XP-Rechner mit der Rechnung im Code …');
     const r = await api({ action: 'mebisVergleich' }); if (!r || !r.ok) return meldung('Keine Verbindung', esc((r && r.error) || 'Der Server antwortet nicht.'));
-    const n = r.abweichungen.length + r.mehr, code = r.quelle === 'code';
-    const liste = n ? `<div class="lrtab"><table><thead><tr><th>Gamertag</th><th>XP-Rechner</th><th>Code</th></tr></thead><tbody>${r.abweichungen.map(a => `<tr><td>${esc(a.tag)}</td><td>${esc(a.rechner)}</td><td>${esc(a.code)}</td></tr>`).join('')}</tbody></table></div>${r.mehr ? `<p>… und ${r.mehr} weitere.</p>` : ''}` : '';
+    const n = r.abweichungen.length + r.mehr, code = r.quelle === 'code', vs = r.vorschlag || [];
+    const liste = n ? `<div class="lrtab"><table><thead><tr><th>Gamertag</th><th>XP-Rechner</th><th>Code</th><th>Grund</th></tr></thead><tbody>${r.abweichungen.map(a => `<tr><td>${esc(a.tag)}</td><td>${esc(a.rechner)}</td><td>${esc(a.code)}</td><td>${esc(a.grund || '')}</td></tr>`).join('')}</tbody></table></div>${r.mehr ? `<p>… und ${r.mehr} weitere.</p>` : ''}` : '';
+    const vliste = vs.length ? `<h4>Haken aus dem XP-Rechner</h4><p>${vs.length === 1 ? 'Bei 1 Schüler steht' : `Bei ${vs.length} Schülern stehen`} im XP-Rechner andere Haken als im Leitstand:</p><div class="lrtab"><table><tbody>${vs.map(v => `<tr><td>${esc(v.tag)}</td><td>${esc(v.text)}</td></tr>`).join('')}</tbody></table></div>` : '';
     const d = dialog(`<h3>XP-Berechnung</h3>
       <p>Zurzeit rechnet <b>${code ? 'der Code' : 'der XP-Rechner (Tabelle)'}</b>.</p>
-      <p>Gegenprobe: <b>${r.anzahl - n}</b> von ${r.anzahl} Schülern stimmen überein${n ? `, <b>${n}</b> weichen ab` : ''}.</p>${liste}
+      <p>Gegenprobe (Boss und Game over wie im XP-Rechner): <b>${r.anzahl - n}</b> von ${r.anzahl} Schülern stimmen überein${n ? `, <b>${n}</b> weichen ab` : ''}.</p>${liste}${vliste}
       <p class="lrklein">${code ? 'Zurück zum XP-Rechner geht jederzeit; Boss, Game over und Badges aus dem Leitstand zählen dann nicht.' : 'Nach dem Umschalten zählen Boss, Game over und Badges aus dem Leitstand. Die Haken im XP-Rechner werden nicht mehr gelesen.'}</p>
-      <div class="lmbtns"><button class="lmbtn" data-zu>Schließen</button><button class="lmbtn gold" data-q="${code ? 'rechner' : 'code'}">${code ? 'Zurück zum XP-Rechner' : 'Auf Code umschalten'}</button></div>`);
+      <div class="lmbtns"><button class="lmbtn" data-zu>Schließen</button>${vs.length ? '<button class="lmbtn" data-ueb>Haken übernehmen</button>' : ''}<button class="lmbtn gold" data-q="${code ? 'rechner' : 'code'}">${code ? 'Zurück zum XP-Rechner' : 'Auf Code umschalten'}</button></div>`);
+    const ub = d.querySelector('[data-ueb]'); if (ub) ub.onclick = async () => { warten('Übernehme Boss und Game over …');
+      const x = await api({ action: 'mebisUebernehmen' }); if (!x || !x.ok) return meldung('Nicht übernommen', esc((x && x.error) || 'Keine Verbindung.'));
+      if (nachImport) nachImport(x); xpBerechnung(); };
     d.querySelector('[data-q]').onclick = async e => { const q = e.target.dataset.q; warten('Umschalten …');
       const x = await api({ action: 'mebisQuelle', quelle: q }); if (!x || !x.ok) return meldung('Nicht umgeschaltet', esc((x && x.error) || 'Keine Verbindung.'));
       if (nachImport) nachImport(x); meldung('Umgeschaltet', q === 'code' ? 'Die XP rechnet jetzt der Code.' : 'Die XP kommen wieder aus dem XP-Rechner.'); };

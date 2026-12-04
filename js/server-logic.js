@@ -1109,13 +1109,35 @@ function mebis_(action, req) {
     cacheLeeren_('snap'); cacheLeeren_('snapAlt');
     return { ok: true, leitstand: leitstand_(snapshot_()).leitstand };
   }
-  if (action === 'mebisVergleich') {   // v173: Gegenprobe Code gegen XP-Rechner
-    const a = leseXpRechner_(), b = snapshotAusCode_(), ab = [];
+  if (action === 'mebisVergleich' || action === 'mebisUebernehmen') {   // v173: Gegenprobe Code gegen XP-Rechner (Quests nach Namen; Boss und Game over getrennt)
+    const a = leseXpRechner_(), b = snapshotAusCode_(), Q = QUESTBUCH.quests, ab = [], vorschlag = [];
+    const hand = {}; fortschrittLesen_().forEach(r => { hand[r[0].trim()] = { boss: !!String(r[3]).trim(), gameover: !!String(r[4]).trim() }; });
+    const rIdx = {}; a.quests.forEach((q, i) => { rIdx[q.n] = i; });
+    const bossIdx = a.quests.findIndex(q => !Q.some(x => x.n === q.n) && /arbeitsprobe|boss/i.test(q.n));
     const tags = Array.from(new Set(Object.keys(a.profile).concat(Object.keys(b.profile))));
     tags.forEach(t => { const x = a.profile[t], y = b.profile[t];
-      if (!x || !y) { ab.push({ tag: t, rechner: x ? x.xp : '–', code: y ? y.xp : '–' }); return; }
-      if (x.xp !== y.xp || x.level !== y.level || (a.done[t] || '') !== (b.done[t] || '')) ab.push({ tag: t, rechner: x.xp + ' XP / Lv ' + x.level, code: y.xp + ' XP / Lv ' + y.level }); });
-    return { ok: true, anzahl: tags.length, abweichungen: ab.slice(0, 40), mehr: Math.max(0, ab.length - 40), quelle: xpQuelle_() };
+      if (!x || !y) { ab.push({ tag: t, rechner: x ? x.xp + ' XP' : 'fehlt', code: y ? y.xp + ' XP' : 'fehlt', grund: x ? 'nicht im Mebis-Bericht' : 'nicht im XP-Rechner' }); return; }
+      const rb = a.done[t] || '', cb = b.done[t] || '';
+      const qAnders = Q.filter((q, i) => (rIdx[q.n] === undefined ? '0' : rb.charAt(rIdx[q.n]) || '0') !== (cb.charAt(i) || '0')).map(q => q.k);
+      const summe = Q.reduce((s, q, i) => s + (cb.charAt(i) === '1' ? q.xp : 0), 0);
+      const boss = bossIdx >= 0 && rb.charAt(bossIdx) === '1', go = x.xp === 0 && summe + (boss ? QUESTBUCH.boss.xp : 0) > 0;
+      const h = hand[t] || {};
+      if (boss !== !!h.boss || go !== !!h.gameover) vorschlag.push({ tag: t, boss: boss, gameover: go });
+      const erwartet = go ? 0 : summe + (boss ? QUESTBUCH.boss.xp : 0);
+      if (qAnders.length || erwartet !== x.xp) ab.push({ tag: t, rechner: x.xp + ' XP', code: erwartet + ' XP', grund: qAnders.length ? 'Quests: ' + qAnders.join(', ') : 'XP' });
+    });
+    if (action === 'mebisUebernehmen') {
+      const lock = LockService.getScriptLock(); lock.waitLock(30000);
+      try {
+        const sh = fortschrittBlatt_(), n = sh.getLastRow() - 1, tl = n > 0 ? sh.getRange(2, 1, n, 1).getDisplayValues().map(r => r[0].trim()) : [];
+        vorschlag.forEach(v => { let r = tl.indexOf(v.tag) + 2; if (r < 2) { r = sh.getLastRow() + 1; tl.push(v.tag); sh.getRange(r, 1).setNumberFormat('@').setValue(v.tag); }
+          sh.getRange(r, 4, 1, 2).setNumberFormat('@').setValues([[v.boss ? 'ja' : '', v.gameover ? 'ja' : '']]); });
+      } finally { lock.releaseLock(); }
+      cacheLeeren_('snap'); cacheLeeren_('snapAlt');
+      return { ok: true, uebernommen: vorschlag.length, leitstand: leitstand_(snapshot_()).leitstand };
+    }
+    return { ok: true, anzahl: tags.length, abweichungen: ab.slice(0, 40), mehr: Math.max(0, ab.length - 40), quelle: xpQuelle_(),
+      vorschlag: vorschlag.map(v => ({ tag: v.tag, text: [v.boss ? 'Boss besiegt' : '', v.gameover ? 'Game over' : ''].filter(Boolean).join(' + ') || 'keine Haken' })) };
   }
   if (action === 'mebisQuelle') {   // v173: Umschalten zwischen XP-Rechner und Rechnung im Code
     const q = req.quelle === 'code' ? 'code' : 'rechner';
