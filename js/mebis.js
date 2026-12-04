@@ -134,7 +134,7 @@ const MEBIS = (() => {
       const r = await api({ action: 'mebisImport', zeilen });
       if (!r || !r.ok) return meldung('Nicht übernommen', esc((r && r.error) || 'Keine Verbindung.'));
       if (nachImport) nachImport(r);
-      meldung('Fertig', `${r.zeilen} Zeilen sind im XP-Rechner.${neu.length ? ' ' + neu.length + ' neue Zuordnung' + (neu.length > 1 ? 'en' : '') + ' gespeichert.' : ''}${r.mock ? '<br><span class="lmklein">Vorschau: nichts wurde an Google geschickt.</span>' : ''}`);
+      meldung('Fertig', `Fortschritt von ${r.zeilen} Schülern ist eingelesen.${neu.length ? ' ' + neu.length + ' neue Zuordnung' + (neu.length > 1 ? 'en' : '') + ' gespeichert.' : ''}${r.mock ? '<br><span class="lmklein">Vorschau: nichts wurde an Google geschickt.</span>' : ''}`);
     };
   }
 
