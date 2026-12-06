@@ -61,7 +61,7 @@ const SCENE = (() => {
   const FPOLE = ART.buildSprite(DECO.fahne.map(r => r.replace(/[PQE]/g, '.'))), FLAGL = ART.buildSprite(DECO.fahne.slice(0, 5).map(r => r.slice(1).split('').reverse().join('')));
   DS.kirschbaum = SPR.cherryTree;
   const PFLANZE = { kirschbaum: 1, blumen: 1 };   /* v168: bekommen das wetter- und sonnenabhängige Baumlicht */
-  const PETALS = [], CATST = {}, PINE_T = { c: mk(SPR.pineM.c.width, SPR.pineM.c.height), k: '' }; ART.onRestore(() => { PINE_T.k = ''; });   // getönte Tanne nur neu berechnen, wenn sich das Licht ändert   // fallende Kirschblüten
+  const PETALS = [], CATST = {}, PINE_T = { c: mk(SPR.pineM.c.width, SPR.pineM.c.height), k: '' }; ART.onRestore(() => { PINE_T.k = ''; }); const PINE_S = Object.assign({}, SPR.pineM, { c: PINE_T.c, nadel: true }), PINE_TMP = mk(40, 40), WETC = mk(W, H), WETG = WETC.getContext('2d'), WXD_WASSER = .5;   // getönte Tanne nur neu berechnen, wenn sich das Licht ändert   // fallende Kirschblüten
   // Vogel am Vogelhaus: fliegt ab und zu an, pickt auf dem Dach, fliegt weiter
   function bird(g, x, y, flap, peck, f) {   // f = 1: schaut nach links, -1: nach rechts
     const P = (dx, dy, c) => R(g, x + dx * f, y + dy, 1, 1, c);
@@ -134,7 +134,7 @@ const SCENE = (() => {
   const CAT = ART.buildSprite(['i...i..', 'ijjji..', 'jAjAj.j', 'jjjjjjj', '.j.j.j.']);
   Object.assign(DS, { turm: TOWER, stapler: FORK, kran: CRANE, statue: STATUE }); Object.defineProperty(DS, 'katze', { get: () => ART.robocat(1).sit[1], enumerable: true });   // Vorschaubilder im Katalog (Katze erst bei Bedarf)
   // Deko-Plätze: hinten am Gehweg und vorne auf dem Grünstreifen (Tiefe)
-  const SLOTS = [[18, G + 13], [152, G + 14], [236, G + 15], [306, G + 20], [12, 147], [70, 151], [158, 151], [236, 151], [306, 150], [374, 150]].map(([x, b]) => ({ x, b }));   /* v168: rechter Platz ein Stück nach rechts (Teich ist nach unten gerückt) */
+  const SLOTS = [[18, G + 13], [152, G + 14], [240, G + 15], [318, G + 20], [12, 147], [70, 151], [158, 151], [237, 151], [308, 150], [374, 150]]   /* v180: hintere und vordere Plätze seitlich versetzt, nicht genau übereinander */.map(([x, b]) => ({ x, b }));   /* v168: rechter Platz ein Stück nach rechts (Teich ist nach unten gerückt) */
   // Steg: Bohlen mit Fugen und Glanzkante, Querbalken, Pfähle mit Eisenringen; Ruderboot mit Rudern
   const STEG = ART.buildSprite((() => { const g = ART.Grid(52, 14);
     g.rect(0, 0, 52, 1, 'f'); for (let x = 0; x < 52; x++) { g.set(x, 1, x % 5 === 4 ? 'c' : 'e'); g.set(x, 2, x % 5 === 4 ? 'c' : (x % 5 === 0 ? 'e' : 'd')); }
@@ -202,16 +202,21 @@ const SCENE = (() => {
     for (const r of REEDS) { const sway = Math.sin(time * .9 + r.p) * 1.2; for (let j = 0; j < r.h; j++) { const x = Math.round(r.x + sway * j / r.h); R(g, x, WATER - 1 - j, 1, 1, j > r.h - 3 ? c2 : c1); }
       if (r.cat) { const x = Math.round(r.x + sway); R(g, x, WATER - r.h - 3, 1, 3, cb); R(g, x, WATER - r.h - 4, 1, 1, c2); } else R(g, Math.round(r.x - 1 + sway * .5), WATER - 3, 1, 2, c1); }
   }
+  let MNB = null; const LPH = { t: 0, p: 0 }, TUFT = { key: '', pos: null, l: [] };
   function lilies(g, time, k) {
     const lc1 = rgb(mix(hx('#467a42'), k.water, .25)), lc2 = rgb(mix(hx('#6a9e4c'), k.water, .15));
-    const nf = 1 - k.night * .55, sh = c => rgb(mix(hx(c), k.water, .08 + k.night * .4)), cO = rgb(mix(hx('#1f3a2f'), k.water, .35)), cL = sh('#8cbf55'), cM = sh('#5c9a42'), cD = sh('#3c7838'), wt = rgb(k.water);
+    const nf = 1 - k.night * .55, sh = c => rgb(mix(hx(c), k.water, .08 + k.night * .4)), cO = rgb(mix(hx('#1f3a2f'), k.water, .35)), cL = sh('#8cbf55'), cM = sh('#5c9a42'), cD = sh('#3c7838'), wt = rgb(k.water), cS = rgb(mix(k.water, hx('#06101a'), .45)), cRf = rgb(mix(k.water, hx('#5c9a42'), .22)), cWD = rgb(mix(hx('#3c7838'), k.water, .45 + k.night * .3)), cRp = rgb(mix(k.water, hx('#ffffff'), .25));
     // Seerosenblatt: rundes, flaches Blatt mit dunklem Rand, heller Oberkante und keilförmiger Kerbe; Blüte mit spitzen Blättern und gelber Mitte
     const pad = (x, y, w, flip) => { const h = Math.max(2, Math.round(w / 2.4)), s = flip ? -1 : 1;
-      for (let j = -1; j <= h; j++) { const t = (j + .5) / h * 2 - 1, hw = Math.round((w / 2 + (j < 0 || j === h ? -1 : 1)) * Math.sqrt(Math.max(0, 1 - t * t))); if (j < 0 || j === h) { R(g, x - hw, y + j, hw * 2 + 1, 1, cO); continue; }
-        R(g, x - hw - 1, y + j, 1, 1, cO); R(g, x + hw + 1, y + j, 1, 1, cO); R(g, x - hw, y + j, hw * 2 + 1, 1, j === 0 ? cL : j === h - 1 ? cD : cM); }
+      for (let j = -1; j <= h; j++) { const t = (j + .5) / h * 2 - 1, hw = Math.round((w / 2 + (j < 0 || j === h ? -1 : 1)) * Math.sqrt(Math.max(0, 1 - t * t)));
+        if (j < 0) { R(g, x - hw, y + j, hw * 2 + 1, 1, cO); continue; }
+        if (j === h) { R(g, x - hw - 2, y + j, hw * 2 + 5, 1, cS); R(g, x - hw, y + j + 1, hw * 2 + 1, 1, cRf); continue; }   /* v180: liegt im Wasser: Schattenkante statt Umriss, darunter eine schwache Spiegelung */
+        const unten = j >= h / 2; R(g, x - hw - 1, y + j, 1, 1, unten ? cS : cO); R(g, x + hw + 1, y + j, 1, 1, unten ? cS : cO); R(g, x - hw, y + j, hw * 2 + 1, 1, j === 0 ? cL : j === h - 1 ? cWD : cM); }
+      if (Math.sin(time * 1.3 + x * .7) > .6) { R(g, x - Math.round(w / 2) - 3, y + h - 1, 1, 1, cRp); R(g, x + Math.round(w / 2) + 3, y + h - 1, 1, 1, cRp); }   /* kleines Kräuseln am Blattrand */
       if (w > 4) R(g, x + s, y, 1, 1, wt); };   /* kleine Kerbe */
     const flower = (x, y) => { g.globalAlpha = nf; R(g, x - 1, y, 3, 1, '#d9709a'); R(g, x - 1, y - 1, 1, 1, '#f2a8c0'); R(g, x + 1, y - 1, 1, 1, '#f2a8c0'); R(g, x, y - 2, 1, 1, '#fffaf0'); R(g, x, y - 1, 1, 1, '#f7d86a'); g.globalAlpha = 1; };   /* kleine Blüte */
-    for (const l of LILY) { const x = Math.round(l.x + Math.sin(time * .4 + l.p) * 1.2), y = l.y; pad(x + 6, y + 2, 4, l.p < 3); if (l.n > 2) pad(x - 5, y + 1, 4, true); pad(x, y, 6, l.p > 3); if (l.fl) flower(x - 1, y);   /* passend zu den Figuren: deutlich kleiner */ }
+    const sw = Math.max(0, Math.min(1, (WIND.a - .9) / 1.4)), ldt = Math.max(0, Math.min(.1, time - (LPH.t || time))); LPH.t = time; LPH.p += ldt * (.4 + sw * .4);   /* v180: bei Sturm wippen die Seerosen auf den Wellen */
+    for (const l of LILY) { const x = Math.round(l.x + Math.sin(LPH.p + l.p) * (1.2 + sw * .5)), y = l.y + Math.round(Math.sin(time * 1.6 + l.p * 1.7) * sw * .6); pad(x + 6, y + 2, 4, l.p < 3); if (l.n > 2) pad(x - 5, y + 1, 4, true); pad(x, y, 6, l.p > 3); if (l.fl) flower(x - 1, y);   /* passend zu den Figuren: deutlich kleiner */ }
   }
   // gesperrt: Gebäude verschwimmt im Dunst (Farbe des Horizonts)
   const hazeC = {};
@@ -258,8 +263,77 @@ const SCENE = (() => {
   let GRD = null; const LMK = ART.mk(ART.W, ART.H), LMG = LMK.getContext('2d');   /* v154: Maske fürs Licht (alles außer Himmel) */
   let LOKIMG = null, LOKT0 = null, LOKTAKT = -1;
   const BL = { r: 0, o: 0 }, BLQ = () => Math.round(BL.r * 10) + ',' + Math.round(BL.o * 10);   /* gerundet, damit zwischengespeicherte Ebenen selten neu entstehen */   /* v168: Gewichte fürs Baumlicht (siehe yard) */
-  function baum(g, s, x, b) { const o = blit(g, s, x, b), V = ART.lichtVar(s), a = g.globalAlpha;
-    if (BL.r > .01) { g.globalAlpha = a * BL.r; blit(g, V.r, x, b); } if (BL.o > .01) { g.globalAlpha = a * BL.o; blit(g, V.o, x, b); } g.globalAlpha = a; return o; }   /* v168: Bilder der Klassen-Lok und des Haltepunkts (aus lok.js) */
+  /* v180: Natur-Effekte (Test): Wind in Bäumen und Gras, Glühwürmchen, fallende Blätter, Dunstband */
+  const WIND = { a: .5, t: 0 }, LEAVES = [], FLIES = [];
+  const windAt = x => { const t = WIND.t, boee = .55 + .45 * Math.max(0, Math.sin(x * .02 - t * .55));   /* Böe läuft von links nach rechts durch */ return WIND.a * boee * (Math.sin(t * 1.7 + x * .045) + .35 * Math.sin(t * 3.1 + x * .11)); };
+  /* v180: Wind im Laub wie im abgenommenen Prototyp (natur/baeume_wind.py): Büschel rascheln über Farbstufen,
+     obere Laubklumpen rücken einzeln um 1 px; Tanne und Busch biegen nur Zweigspitzen; untere Krone steht. */
+  const WPREP = new Map(), BPLAN = new Map(); let WDATA = new WeakMap(); ART.onRestore(() => { WDATA = new WeakMap(); });
+  function windPrep(s) {
+    let P = WPREP.get(s); if (P) return P;
+    const c = s.c, w = c.width, h = c.height, d = c.getContext('2d').getImageData(0, 0, w, h).data, N = w * h;
+    const lum = i => .3 * d[i * 4] + .59 * d[i * 4 + 1] + .11 * d[i * 4 + 2], al = i => d[i * 4 + 3] > 0;
+    const blatt = new Uint8Array(N); let top = h, bot = 0;
+    const nad = s.nadel || s === SPR.pineM || s === SPR.pineL || s === SPR.tallPine;
+    for (let i = 0; i < N; i++) { const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2]; if (al(i) && (nad ? g >= r && lum(i) > 28 : g > r + 6 && g >= b && lum(i) > 35)) { blatt[i] = 1; const y = (i / w) | 0; if (y < top) top = y; if (y > bot) bot = y; } }
+    const farben = [], fidx = new Int16Array(N).fill(-1), key = i => (d[i * 4] << 16) | (d[i * 4 + 1] << 8) | d[i * 4 + 2], km = new Map();
+    for (let i = 0; i < N; i++) if (blatt[i]) { const k = key(i); if (!km.has(k)) km.set(k, lum(i)); }
+    [...km.entries()].sort((x, y) => x[1] - y[1]).forEach(([k], j) => { farben.push([k >> 16, (k >> 8) & 255, k & 255]); km.set(k, j); });
+    for (let i = 0; i < N; i++) if (blatt[i]) fidx[i] = km.get(key(i));
+    const kind = (s.nadel || s === SPR.pineM || s === SPR.pineL || s === SPR.tallPine) ? 'nadel' : (s === SPR.bush || h < 14) ? 'busch' : 'laub';
+    // Klumpen (k-means über alle Kronenpixel)
+    const pts = []; for (let y = 0; y <= bot; y++) for (let x = 0; x < w; x++) if (al(y * w + x)) pts.push([x, y]);
+    const K = kind === 'laub' ? 6 : 1, zent = []; for (let j = 0; j < K; j++) zent.push(pts[Math.floor(j * (pts.length - 1) / Math.max(1, K - 1))].slice());
+    const lab = new Int8Array(pts.length);
+    for (let it = 0; it < 10; it++) { const sum = zent.map(() => [0, 0, 0]); pts.forEach((p, i) => { let bj = 0, bd = 1e9; zent.forEach((z, j) => { const dd = (p[0] - z[0]) ** 2 + (p[1] - z[1]) ** 2; if (dd < bd) { bd = dd; bj = j; } }); lab[i] = bj; sum[bj][0] += p[0]; sum[bj][1] += p[1]; sum[bj][2]++; }); sum.forEach((q, j) => { if (q[2]) zent[j] = [q[0] / q[2], q[1] / q[2]]; }); }
+    let rnd = (s.w * 7919 + s.h * 104729) % 9973; const R01 = () => (rnd = (rnd * 16807) % 2147483647) / 2147483647;
+    const klumpen = zent.map((z, j) => ({ pts: pts.filter((_, i) => lab[i] === j), ph: R01(), oben: 1 - (z[1] - top) / Math.max(1, bot - top) }));
+    klumpen.forEach((k, j) => { const z = zent[j]; let best = j, bd = 1e9; if (k.oben < .4) zent.forEach((z2, j2) => { if (klumpen[j2].oben >= .4) { const dd = (z[0] - z2[0]) ** 2 + (z[1] - z2[1]) ** 2; if (dd < bd) { bd = dd; best = j2; } } }); k.zug = best; });   /* untere Klumpen: nächster beweglicher Ast darüber */
+    const kid = new Int8Array(N).fill(-1); klumpen.forEach((k, j) => { for (const [x, y] of k.pts) kid[y * w + x] = j; });   /* welcher Klumpen an welchem Pixel (für die Eule) */
+    const zell = new Map(); for (let i = 0; i < N; i++) if (blatt[i]) { const x = i % w, y = (i / w) | 0, k = (x / 3 | 0) + ',' + (y / 3 | 0); if (!zell.has(k)) zell.set(k, [R01(), [1, 2, 2, 3][Math.floor(R01() * 4)]]); }
+    const zph = new Float32Array(N), zm = new Uint8Array(N); for (let i = 0; i < N; i++) if (blatt[i]) { const z = zell.get(((i % w) / 3 | 0) + ',' + (((i / w) | 0) / 3 | 0)); zph[i] = z[0]; zm[i] = z[1]; }
+    const zeilen = []; for (let y = top; y <= bot; y++) { const xs = []; for (let x = 0; x < w; x++) if (al(y * w + x)) xs.push(x); zeilen.push(xs); }
+    P = { w, h, blatt, farben, fidx, kind, top, bot, klumpen, kid, zph, zm, zeilen, buf: new Map(), cv: mk(w, h) }; WPREP.set(s, P); return P;
+  }
+  // Verschiebungsplan für diesen Baum und diesen Moment: Liste [vonIndex, nachIndex] + Rascheln (+1/-1 Farbstufe)
+  function windPlan(P, xw) {
+    const t = WIND.t / 4, wf = Math.max(.6, WIND.a / .55 * .8), stark = wf > 1.2, g = .5 + .5 * Math.sin(2 * Math.PI * (2 * t - xw / 160)), w = P.w;
+    const zug = [], hoehe = Math.max(1, P.bot - P.top);
+    const kdx = new Int8Array(P.klumpen.length);
+    if (P.kind === 'laub') for (const k of [...P.klumpen].sort((a, b) => a.oben - b.oben)) {
+      if (k.oben < .4) continue;
+      const sv = stark ? Math.sin(2 * Math.PI * (5 * t + k.ph)) * (.5 + g) * (.5 + k.oben) : Math.sin(2 * Math.PI * (2 * t + k.ph)) * g * (.3 + k.oben) * 1.3;
+      const dx = Math.round(Math.max(-1, Math.min(1, sv))); kdx[P.klumpen.indexOf(k)] = dx; if (dx) for (const [x, y] of k.pts) if (x + dx >= 0 && x + dx < w) zug.push(y * w + x, y * w + x + dx, 1);
+    } else P.zeilen.forEach((xs, j) => {
+      const y = P.top + j, oben = 1 - j / hoehe;
+      if (xs.length <= 5) { if (P.kind !== 'nadel' || !stark) return;   /* Tannen sind stabil: bei schönem Wetter keine Bewegung, nur Rascheln */ const d = Math.round(Math.max(-1, Math.min(1, Math.sin(2 * Math.PI * ((stark ? 5 : 2) * t + .2)) * g * (stark ? 1.4 : 1.1)))); if (d) { for (const x of xs) zug.push(y * w + x, -1, 0); for (const x of xs) if (x + d >= 0 && x + d < w) zug.push(y * w + x, y * w + x + d, 1); } return; }
+      if (P.kind === 'nadel' && !stark) return;   /* Tanne: bei schönem Wetter nur Spitze und Rascheln, keine Bewegung in der Mitte */
+      const d = Math.round(Math.max(-1, Math.min(1, Math.sin(2 * Math.PI * ((stark ? 5 : 2) * t + ((y * .37) % 1) * .3)) * g * (.5 + oben) * (stark ? 1.5 : 1.05)))); if (!d) return;
+      const rand = d > 0 ? xs.slice(-2).reverse() : xs.slice(0, 2); for (const x of rand) if (x + d >= 0 && x + d < w) zug.push(y * w + x, y * w + x + d, 1);
+      const ab = d > 0 ? xs[0] : xs[xs.length - 1]; zug.push(ab + d >= 0 && ab + d < w ? y * w + ab + d : -1, y * w + ab, 2);
+    });
+    return { zug, t, g, wf, stark, kdx };
+  }
+  function windZeichnen(g, s, P, plan, x, y, rascheln) {
+    let d = WDATA.get(s.c); if (!d) { d = s.c.getContext('2d').getImageData(0, 0, P.w, P.h).data; WDATA.set(s.c, d); } const o = new Uint8ClampedArray(d), Z = plan.zug;   /* Pixel einmal lesen, dann aus dem Speicher */
+    for (let i = 0; i < Z.length; i += 3) { const a = Z[i], b = Z[i + 1], m = Z[i + 2];
+      if (m === 0) { const q = a * 4; o[q] = o[q + 1] = o[q + 2] = o[q + 3] = 0; continue; }
+      if (m === 2) { const q = b * 4; if (a < 0) { o[q] = o[q + 1] = o[q + 2] = o[q + 3] = 0; } else { const p = a * 4; o[q] = d[p]; o[q + 1] = d[p + 1]; o[q + 2] = d[p + 2]; o[q + 3] = d[p + 3]; } continue; }
+      if (b < 0) continue; const p = a * 4, q = b * 4;
+      if (P.kind === 'laub' && d[p + 3] && !P.blatt[a] && (.3 * d[p] + .59 * d[p + 1] + .11 * d[p + 2]) < 60 && P.blatt[b]) continue;   // Umriss nie ins Laub
+      o[q] = d[p]; o[q + 1] = d[p + 1]; o[q + 2] = d[p + 2]; o[q + 3] = d[p + 3]; }
+    if (rascheln) { const sh = .93 - .22 * plan.g * plan.wf, sd = -.96 + .12 * plan.g * plan.wf, F = P.farben;
+      for (let i = 0; i < P.w * P.h; i++) { if (!P.blatt[i]) continue; const q = i * 4, x = i % P.w;
+        let c = -1; for (let j = 0; j < F.length; j++) if (F[j][0] === o[q] && F[j][1] === o[q + 1] && F[j][2] === o[q + 2]) { c = j; break; } if (c < 0) continue;
+        const v = Math.sin(2 * Math.PI * (P.zm[i] * (plan.stark ? 2 : 1) * plan.t + P.zph[i]) + x * .5);
+        const n2 = v > sh && c + 1 < F.length ? c + 1 : v < sd && c > 0 ? c - 1 : c; if (n2 !== c) { o[q] = F[n2][0]; o[q + 1] = F[n2][1]; o[q + 2] = F[n2][2]; } } }
+    const cv = P.cv; if (cv.width !== P.w) { cv.width = P.w; cv.height = P.h; } const cg = cv.getContext('2d'); cg.putImageData(new ImageData(o, P.w, P.h), 0, 0); g.drawImage(cv, x, y);
+  }
+  function baum(g, s, x, b) { const a = g.globalAlpha, o = blit(g, s, x, b, null, false, true), X = o.x - 1, Y = o.y - 1;
+    const P = windPrep(s), plan = windPlan(P, x); BPLAN.set(s.c, { P, plan, X, Y }); windZeichnen(g, s, P, plan, X, Y, true); const V = ART.lichtVar(s);
+    for (const [v, al] of [[V.r, BL.r], [V.o, BL.o]]) if (al > .01) { g.globalAlpha = a * al; windZeichnen(g, v, Object.assign({}, P, { cv: P.cv2 || (P.cv2 = mk(P.w, P.h)) }), plan, X, Y, false); } g.globalAlpha = a;
+    if (P.kind === 'laub' && s.h > 14 && WIND.a > .2 && Math.random() < WIND.dt * .06 * WIND.a && LEAVES.length < 10) LEAVES.push({ x: X + 3 + Math.random() * (s.w - 6), y: Y + 2 + Math.random() * s.h * .4, g: b - Math.random() * 2, p: Math.random() * 6, life: 0, c: Math.random() < .3 ? '#c9a24a' : Math.random() < .5 ? '#7fae4e' : '#5d8a3e' });
+    return o; }   /* v168: Bilder der Klassen-Lok und des Haltepunkts (aus lok.js) */
   function yard(ctx, st, t, time, dt) {
     const wx = st.wx || { rain: 0, storm: 0 }, rn = wx.rain, stm = wx.storm, cl = wx.cloud === undefined ? rn : wx.cloud, wet = cl > .75, gew = stm > .25;   /* cl: Wolkendecke (zieht vor dem Regen auf); wet: Himmel fast zu, alle gehen ins Trockene; gew: Gewitter */
     const k = ART.wetK(skyAt(t), cl, stm), n = k.night, work = n < .55, workC = work && !gew, lunch = t > .45 && t < .52 && n < .2 && !wet, nightW = n > .6;   /* Tagesablauf draußen: Schicht, Mittagspause, Nachtruhe */
@@ -267,12 +341,30 @@ const SCENE = (() => {
       BL.r = sm((sx - 220) / 160); BL.o = sm((Math.max(cl, wx.fog || 0) - .35) / .4); }   /* v168: Baumlicht: Sonne rechts → gespiegelte Schattierung, bedeckt/Nebel → ohne Seitenlicht */
     const bd = backdrop(sc, k, G + 2, time, t), sunPos = cl > .4 ? null : bd.sunPos, moonPos = cl > .4 ? null : bd.moonPos;   /* bei Regen kein Glitzern von Sonne und Mond auf dem Wasser */
     const flash = ART.wetterHimmel(sc, k, wx, G + 2, time);   /* Wolkendecke, Regenwolken, Blitz und Donner (gemeinsam mit den Hallenfenstern, art.js) */
-    sc.drawImage(GRD = ART.cachedLayer('ground', H, ART.kq(k.grass, k.bot, k.tree, k.water, k.shore, k.night, k.tint, BLQ()), g => ground(g, k, g2 => { const tk = k.tint.map(v => Math.round(v * 20)).join(',') + '|' + BLQ(); if (PINE_T.k !== tk) { PINE_T.k = tk; const pg = PINE_T.c.getContext('2d'); pg.clearRect(0, 0, PINE_T.c.width, PINE_T.c.height); pg.drawImage(SPR.pineM.c, 0, 0); { const V = ART.lichtVar(SPR.pineM); pg.globalAlpha = Math.round(BL.r * 10) / 10; pg.drawImage(V.r.c, 0, 0); pg.globalAlpha = Math.round(BL.o * 10) / 10; pg.drawImage(V.o.c, 0, 0); pg.globalAlpha = 1; } tint(pg, PINE_T.c.width, PINE_T.c.height, k.tint); } const pc = PINE_T.c; blit(g2, Object.assign({}, SPR.pineM, { c: pc }), 320, hillH[320] - 2); })), 0, 0);   // Tanne hinter Treppe und Geländer, tiefer gesetzt (kurzer Stamm)   /* Boden aus dem Zwischenbild */
+    sc.drawImage(GRD = ART.cachedLayer('ground', H, ART.kq(k.grass, k.bot, k.tree, k.water, k.shore, k.night, k.tint, BLQ()), g => ground(g, k, g2 => { const tk = k.tint.map(v => Math.round(v * 20)).join(',') + '|' + BLQ(); if (PINE_T.k !== tk) { PINE_T.k = tk; const pg = PINE_T.c.getContext('2d'); pg.clearRect(0, 0, PINE_T.c.width, PINE_T.c.height); pg.drawImage(SPR.pineM.c, 0, 0); { const V = ART.lichtVar(SPR.pineM); pg.globalAlpha = Math.round(BL.r * 10) / 10; pg.drawImage(V.r.c, 0, 0); pg.globalAlpha = Math.round(BL.o * 10) / 10; pg.drawImage(V.o.c, 0, 0); pg.globalAlpha = 1; } tint(pg, PINE_T.c.width, PINE_T.c.height, k.tint); } WPREP.delete(PINE_S); WDATA.delete(PINE_T.c); })), 0, 0);   /* v180: Tanne am Hang bewegt sich, darum nicht mehr im Bodenbild */
+    { const tg = PINE_TMP.getContext('2d'); tg.clearRect(0, 0, 40, 40); baum(tg, SPR.pineM, 20, 38); tint(tg, 40, 40, k.tint); sc.drawImage(PINE_TMP, 300, hillH[320] - 40);   /* wie die übrigen Bäume beleuchtet und wie der Boden getönt (Nacht, Regen) */
+      sc.drawImage(ART.cachedLayer('groundOben', H, ART.kq(k.grass, k.bot, k.tree, k.water, k.shore, k.night, k.tint, BLQ()), g => ground(g, k, g2 => g2.clearRect(0, 0, W, H))), 0, 0); }   // Treppe und Geländer wieder vor die Tanne
+    {   /* v180: Halme auf den Wiesen (im Bodenbild, darum wie der Boden getönt) */
+      const tkey = ART.kq(k.grass, k.night, k.tint, k.bot, BLQ());
+      if (GRD && TUFT.key !== tkey) { TUFT.key = tkey; try { const d = GRD.getContext('2d').getImageData(0, 0, W, H).data;   /* v180: Halme auf allen Wiesenstücken – Stellen aus dem Bodenbild (grün: G deutlich über R, Wege sind rötlich) */
+          if (!TUFT.pos) { TUFT.pos = []; let r = 7; for (let y = G + 3; y < ART.PROM - 1; y += 3) for (let x = 2; x < W - 2; x += 4) { r = (r * 16807) % 2147483647; const xx = x + (r % 3), i = (y * W + xx) * 4; if (d[i + 1] > d[i] + 6 && (r % 5) < 2) TUFT.pos.push([xx, y, r]); } }
+          TUFT.l = TUFT.pos.map(([x, y, r]) => { const i = (y * W + x) * 4; return [x, y, d[i], d[i + 1], d[i + 2], r]; }); } catch (e) {} }
+      for (const [x, y, r0, g0, b0, r] of TUFT.l) { const c1 = rgb(mix([r0, g0, b0], [20, 40, 20], .25)), c2 = rgb(mix([r0, g0, b0], [190, 230, 120], .3)), w = windAt(x) * 1.2, h = 2 + (r % 2); for (let k2 = 0; k2 < h; k2++) { const f = k2 / h; R(sc, x + Math.round(w * f * f), y - k2, 1, 1, k2 === h - 1 ? c2 : c1); } if (r % 3 === 0) { const x2 = x + 1; for (let k2 = 0; k2 < h - 1; k2++) R(sc, x2 + Math.round(w * (k2 / h) ** 2), y - k2, 1, 1, c1); } }
+    }   // Tanne hinter Treppe und Geländer, tiefer gesetzt (kurzer Stamm)   /* Boden aus dem Zwischenbild */
     {   // Geräusche im Werkshof: Vögel am Tag, Grillen in der Nacht, leises Wasserplätschern
       const day = t > .22 && t < .8 && n < .3 && cl < .3; if (day && Math.random() < dt * .28) SFX.play('chirp', { pan: Math.random() * 1.4 - .7, vol: .8, gap: .5 });
       SFX.hum('water', .07); if (n > .5) SFX.hum('crickets', (n - .5) * .17 * (1 - rn)); }   /* Fluss leise; nachts ein sanft schwellender Grillenteppich (bei Regen still). Bei Regen zwitschert nichts */
     for (const [i, tw] of [[0, .28], [1, .45], [2, .70]]) { const on = t > tw && t < tw + .004; SFX.edge('shift' + i, on, 'shift', { vol: .9 }); }   /* v156: keine Dampfwolke mehr über der Maschinenhalle (dort ist kein Kamin) */   /* Werkspfeife mit Dampfwolke: Schichtbeginn, Mittag, Feierabend */
-    lc.clearRect(0, 0, W, H); const L = [], D = [], FREE = [], FOG = []; FRONTS.length = 0;   // D: Dinge im Hof, nach Tiefe (Unterkante) sortiert
+    lc.clearRect(0, 0, W, H); const L = [], D = [], FREE = [], FOG = []; FRONTS.length = 0;
+    {   /* v180: Rauch je nach Wetter: klar = Säule, Wind = Fahne, Regen = gedrückt und grau, Gewitter = waagerecht zerrissen, Nebel = flache Schicht; nachts weniger, zu Arbeitsbeginn ein Schwall */
+      const RA = ART.RAUCH, wz = Math.max(0, WIND.a - .55), fo = wx.fog || 0, boe = .6 + .4 * Math.max(0, Math.sin(time * .55));
+      RA.vx = 1 + wz * 7 * boe + stm * 14; RA.auf = Math.max(.3, 1 - rn * .4 - stm * .4 - fo * .6); RA.leben = Math.max(.5, 1 - rn * .3 - stm * .2 + fo * .6); RA.gross = rn * .4 + fo * .5; RA.flach = fo; RA.zerr = stm;
+      RA.rate = (work ? 1 : .45) * (1 + rn * .3 + fo * .4); if (work && !RA.warArbeit && RA.warArbeit !== undefined) RA.schwall = time + 6; RA.warArbeit = work; if (RA.schwall > time) RA.rate *= 3.5;
+      RA.farbe = fo > .1 ? '#eeeef2' : rn > .1 ? '#8e929c' : null; }
+    { WIND.t = time; WIND.dt = dt || 0; const ziel = .55 + rn * .7 + stm * 1.8; WIND.a += (ziel - WIND.a) * Math.min(1, (dt || 0) * .5);   /* v180: Wind folgt dem Wetter, Gewitter rüttelt */
+      const dq = (t > .17 && t < .33 ? Math.sin((t - .17) / .16 * Math.PI) : t > .72 && t < .86 ? Math.sin((t - .72) / .14 * Math.PI) * .8 : 0) * (1 - rn * .6);   /* Dunstband morgens und abends vor den Bergen */
+      if (dq > .02) { const col = n > .5 ? '#9a96b6' : '#eef0f6';   /* weich: Zeilen mit Transparenz, langsam wogend; rechts steht der Hang davor */
+        for (let x = 0; x < 300; x += 2) { const yb = G - 24 + Math.round(2 * Math.sin(x * .03 + time * .05)), fx = Math.min(1, (300 - x) / 40) * (.55 + .45 * Math.sin(x * .021 - time * .07)); for (let k2 = 0; k2 < 12; k2++) { lc.globalAlpha = dq * fx * (1 - Math.abs(k2 - 5.5) / 6) * .42; R(lc, x, yb + k2, 2, 1, col); } } lc.globalAlpha = 1; } }
     const add = (y, f) => D.push({ y, f });
     const watch = c => c.forEach((a, i) => { a.st = 'act'; a.act = (st.fw > 3 && (i + Math.floor(time * .8)) % 3 === 0) ? 'wave' : 'idle'; a.face = 226 - a.x >= 0 ? 1 : -1; a.t = Math.max(a.t, 4 + i); });   /* Feuerwerk: alle bleiben stehen, drehen sich zum Mecha, manche winken */
     // ---- hintere Reihe: Bäume, Kran, Gebäude ----
@@ -288,7 +380,15 @@ const SCENE = (() => {
       R(lc, kx - 2, o.y + 11, 5, 2, '#3b3f4a'); R(lc, kx - 2, o.y + 11, 5, 1, '#8f8a92'); R(lc, kx, o.y + 13, 1, hy - o.y - 13, '#3e2731');
       R(lc, kx - 1, hy, 3, 2, '#e8a83a'); R(lc, kx, hy + 2, 1, 2, '#4a4652'); R(lc, kx - 5, hy + 4, 11, 2, '#b8474b'); R(lc, kx - 5, hy + 4, 11, 1, '#e0705a'); }
     baum(lc, SPR.cozyTree, 100, G + 1); baum(lc, SPR.cozyTree2, 141, G + 1); baum(lc, SPR.tallPine, 252, G + 1);   // hohe Tanne hinter dem Prüflabor
-    [[324, G - 3], [370, G - 5]].forEach(([x, b]) => { if (!(st.trophy && x === 370)) baum(lc, SPR.bush, x, b); });   // Büsche auf dem Grashang, nicht auf dem Weg
+    [[324, G - 3], [370, G - 5]].forEach(([x, b]) => { if (!(st.trophy && x === 370)) baum(lc, SPR.bush, x, b); });
+    {   /* v180: fallende Blätter (in der Baumebene, damit Gebäude davor sie verdecken) treiben mit dem Wind und bleiben kurz am Boden liegen */
+      for (const q of LEAVES) { if (q.y < q.g) { q.y += dt * (4 + Math.sin(time * 3 + q.p)); q.x += (windAt(q.x) * 3 + Math.sin(time * 2.2 + q.p) * 2) * dt; } else q.life += dt; lc.globalAlpha = Math.max(0, 1 - q.life / 4); R(lc, Math.round(q.x), Math.round(q.y), 1, 1, q.c); if (q.y < q.g && Math.floor(time * 4 + q.p) % 3 === 0) R(lc, Math.round(q.x) + 1, Math.round(q.y), 1, 1, q.c); }
+      lc.globalAlpha = 1; for (let j = LEAVES.length - 1; j >= 0; j--) if (LEAVES[j].life > 4 || LEAVES[j].x > W + 4) LEAVES.splice(j, 1);
+    }
+    {   /* v180: Grasbüschel am Fuß der Bäume und auf dem Hang wiegen sich im Wind */
+      const gc = ['#3f7a3c', '#5a9a46', '#7dbb55'], halm = (x, b, h, i) => { const w = windAt(x) * 1.3; for (let k2 = 0; k2 < h; k2++) { const f = k2 / h; R(lc, x + Math.round(w * f * f), b - k2, 1, 1, gc[Math.min(2, Math.floor(f * 3 + (i % 2) * .5))]); } };
+      for (const [x0, b, n2] of [[86, G + 1, 7], [93, G + 1, 4], [110, G + 1, 6], [133, G + 1, 6], [150, G + 1, 5], [312, G - 2, 8], [334, G - 3, 6], [360, G - 4, 7], [378, G - 5, 5]]) for (let i = 0; i < n2; i++) halm(x0 + i * 2 - (i % 3), b + (i % 2), 2 + ((x0 + i * 7) % 3), i);
+    }   // Büsche auf dem Grashang, nicht auf dem Weg
     { const o = blit(lc, RANKB, 343, G - 1);   /* v168: etwas nach links, rechts steht jetzt der Haltepunkt */ HIT.rang = { x: o.x - 1, y: o.y - 1, w: o.s.w + 2, h: o.s.h + 2 };   /* v168: Rahmen 1 px enger */ L.push({ x: o.x + 7, y: o.y + 3, w: 3, h: 2, c: '#ffd56a', a: .5 }); }   // Bestenliste-Tafel am Hang: Klick öffnet die Rangliste
     if (st.owned.turm) fx('turm', blit(lc, TOWER, POS.turm.x, G + 1, L));
     const order = ['tor', 'pfoertner', 'blechwerkstatt', 'maschinenhalle', 'prueflabor', 'kraftwerk'];
@@ -296,7 +396,7 @@ const SCENE = (() => {
       const o = blit(lc, s, p.x, p.b, st.b[id] === 'ok' ? L : null); ART.OCC.cover(s.c, o.x, o.y); if (p.front) FRONTS.push({ c: s.c, x: o.x, y: o.y });   /* Gebäude vorne verdeckt Personen dahinter: deren Aussparung im Lichtschein wieder schließen */
       HIT[id] = id === 'tor' ? { x: o.x, y: o.y, w: s.w, h: 16 } : { x: o.x, y: o.y, w: s.w, h: s.h };
       if (st.b[id] === 'ok') {
-        (BUILD[id].def.chim || []).forEach(([cx, cy]) => { if (Math.random() < dt * (st.running[id] ? 3 : 1)) puff(o.x + cx + 1, o.y + cy - 1, 'smoke'); });
+        (BUILD[id].def.chim || []).forEach(([cx, cy]) => { if (Math.random() < dt * (st.running[id] ? 3 : 1) * (ART.RAUCH.rate || 1)) puff(o.x + cx + 1, o.y + cy - 1, 'smoke'); });
         (BUILD[id].def.lamp || []).forEach(([lx, ly]) => L.push({ x: o.x + lx, y: o.y + ly, w: 1, h: 1, c: '#ffd56a', fire: true }));
         if (BUILD[id].def.blink && Math.sin(time * 4) > 0) { const [bx, by] = BUILD[id].def.blink; L.push({ x: o.x + bx, y: o.y + by, w: 1, h: 1, c: '#ff5a4a', fire: true }); }
       }
@@ -445,7 +545,8 @@ const SCENE = (() => {
       if (OW.p > 0) { const tr = SPR.cozyTree2, px0 = 141 + 2, py0 = G + 1 - tr.h + 7, q = OW.p, e = 1 - (1 - q) * (1 - q), r = 1 - e, ox = Math.round(px0 - r * 170 + Math.sin(r * 5.5) * 14 * r), oy = Math.round(py0 - r * 34 - Math.sin(r * Math.PI) * 10 + Math.sin(r * 14) * 3 * r), fly = q < 1, glide = Math.sin(r * 14) > .3, blink = !fly && (time % 6) < .15, fl = glide ? 1 : Math.floor(time * 5) % 2;   /* weiter Bogen mit Wellen: Flügelschläge, dazwischen Gleiten */
         /* v159: Eule aus HOF-KERN (pxl): sitzend blinzelt sie, dreht den Kopf (auch ganz nach hinten) und plustert sich; im Flug schlägt sie mit den Flügeln, dazwischen gleitet sie */
         if (fly) ART.blit(lc, OW.f[glide ? 6 : Math.floor(time * 10) % 6], ox, oy + 7, null, false);
-        else ART.blit(lc, OW.s[Math.floor(time * 2.2) % OW.s.length], ox, oy + 8, null, false);
+        else { const bp = BPLAN.get(tr.c); let ast = 0; if (bp) { const i = (oy + 8 - bp.Y) * bp.P.w + (ox - bp.X), j = i >= 0 ? bp.P.kid[i] : -1; ast = j >= 0 ? bp.plan.kdx[bp.P.klumpen[j].zug] : 0; }   /* v180: sitzt sie auf einem Laubklumpen, wippt sie mit ihm */
+          OW.ast = (OW.ast || 0) + (ast - (OW.ast || 0)) * Math.min(1, dt * 6); ART.blit(lc, OW.s[Math.floor(time * 2.2) % OW.s.length], ox + Math.round(OW.ast), oy + 8, null, false); }
         if (!fly) HIT.owl = { x: ox - 4, y: oy - 2, w: 9, h: 10, gim: 'owl' }; else delete HIT.owl;   /* antippbar, wenn sie im Baum sitzt */
         if (!fly && Math.random() < dt * .04) SFX.play('hoot', { pan: SFX.panX(ox), vol: .9, gap: 20 });   /* Eule ruft selten und leise */ } }
     // ---- Hof: feste Ausstattung ----
@@ -535,7 +636,7 @@ const SCENE = (() => {
         else { a0.spot = 0; a0.st = 'walk'; a0.tx = 44; } }   /* nachts: der erste sitzt als Angler am Stegende, morgens steht er auf und geht zurück */
       if (st.fw !== undefined) watch(c2); else if (!ntP && !rainP) WORKERS.step(c2, dt); PROMC = c2; add(ART.PROM + 5, () => WORKERS.draw(lc, c2, ART.PROM + 4, time));
       for (const a of c2) if (a.act === 'pond' && a.st === 'act') {
-        const q = 1 - a.t / (a.tt || 1), up = q < .38, down = q > .62, yTop = ART.POND.y + 2, f = up ? q / .38 : down ? (1 - q) / .38 : 1, y = Math.round(ART.PROM + 4 - f * (ART.PROM + 4 - yTop)), x = Math.round(ART.gardenX(y));
+        const tt = a.tt || 1, el = tt - a.t, wT = Math.min(3.5, tt * .38), q = 1 - a.t / tt, up = el < wT, down = a.t < wT, yTop = ART.POND.y + 2, f = up ? el / wT : down ? a.t / wT : 1,   /* v180: Weg zum Teich in normalem Gehtempo, dann länger dort verweilen */ y = Math.round(ART.PROM + 4 - f * (ART.PROM + 4 - yTop)), x = Math.round(ART.gardenX(y));
         add(y, () => { if (up || down) { const F = WORKERS.front(a.vn !== undefined ? a.vn : a.v, up); ART.blit(lc, F[Math.floor(Math.abs(ART.PROM - y) / 2) % 4], x, y + 1, null, false);   /* Math.abs (v136): in den ersten Schritten liegt y noch unter der Promenade, der negative Index gab kein Bild und brach das Zeichnen ab */ } else { const W2 = WORKERS.set('small', a.v), S2 = W2.S; ART.blit(lc, (q > .45 && q < .55 ? W2.wave : W2.idle)[Math.floor(time * 1.5) % 2], x + 3, y + Math.round(S2.h - S2.hipY - S2.thigh - S2.shin), null, false); } }); } }
     // Gabelstapler auf dem Fahrweg, Katzenroboter auf dem Grünstreifen
     if (st.owned.stapler) { const ph = time * .05, tgt = workC ? 205 + Math.sin(ph) * 95 : 318;   /* bei Gewitter abgestellt */   /* nachts weiter rechts am Weg abgestellt, gut sichtbar */ if (FK.x === undefined) FK.x = tgt; const dx = tgt - FK.x, mv = Math.max(-dt * 6, Math.min(dt * 6, dx)); FK.x += mv; if (Math.abs(mv) > .001) FK.dir = Math.sign(mv); const x = FK.x, moving = Math.abs(mv) > .001;   /* fährt abends zum Parkplatz und morgens wieder los */
@@ -563,12 +664,13 @@ const SCENE = (() => {
     // Lichtpfützen der Laternen auf dem Pflaster
     /* Lichtpfützen der Laternen: jetzt im Lichtschein-Durchgang, damit Mecha und Figuren davor sie verdecken */
     stepParts(dt);
-    const smc = rgb(mix(hx('#d6d6de'), k.bot, .35));
+    const smc = rgb(mix(hx(ART.RAUCH.farbe || '#d6d6de'), k.bot, .35));
     let behind = false; PG.clearRect(0, 0, W, H);
     for (const p of parts) { const a = Math.max(0, p.life / p.max), g3 = p.z !== undefined && p.z < ART.PROM + 1 ? (behind = true, PG) : sc; g3.globalAlpha = p.kind === 'smoke' ? a * .55 : p.soft ? a * p.soft : .9; R(g3, p.x, p.y, p.sz, p.sz, p.kind === 'smoke' ? smc : p.c); }
     sc.globalAlpha = 1; PG.globalAlpha = 1;
     if (behind) { PG.globalCompositeOperation = 'destination-out'; for (const f of FRONTS) PG.drawImage(f.c, f.x, f.y); PG.globalCompositeOperation = 'source-over'; sc.drawImage(PC, 0, 0); }   /* Rauch hinter dem Prüflabor bleibt hinter dem Prüflabor */
-    const nL = Math.max(n, cl * .5), damp = 1 - .45 * cl;   /* Regen: Lichter gehen schon bei trübem Tag an, ihr Schein ist aber gedämpft */
+    if (k.wM !== undefined && k.wM < .995) { sc.fillStyle = `rgba(0,0,0,${(1 - k.wM).toFixed(3)})`; sc.fillRect(0, 0, W, H); }   /* v180: Regen-/Gewitterdunkel gleichmäßig über allem (vor den Lichtern, die leuchten weiter) */
+    const nL = Math.max(n, cl * .5 + stm * .2), damp = 1 - .45 * cl + .15 * stm;   /* v180: im dunklen Gewitter leuchten Fenster und Lampen deutlicher */   /* Regen: Lichter gehen schon bei trübem Tag an, ihr Schein ist aber gedämpft */
     let OM = null; const NEU = typeof LICHT !== 'undefined' && LICHT.an();   /* v154: neues Licht – Laternenkegel und Fensterschein kommen aus licht.js */
     if (NEU) { const [za, zb, zf] = LICHT.zeitGewicht(t), fa = LICHT.HOF[za].fenster * (1 - zf) + LICHT.HOF[zb].fenster * zf;
       OM = ART.occMask();   /* v168: Fensterlicht nicht über Mecha und Figuren, die davor stehen oder fliegen */
@@ -600,15 +702,27 @@ const SCENE = (() => {
       sc.restore(); }
     if (n > .4 && rn < .9) { const ff = (n - .4) / .6 * (1 - rn);   /* Glühwürmchen fliegen bei Regen nicht */ for (const f of flies) { const x = ((f.x + Math.sin(time * f.s + f.p) * 10) % W + W) % W, y = Math.min(hillH[Math.floor(x)], ART.VERGE + 4) - 5 - Math.abs(Math.sin(time * .5 * f.s + f.p * 1.3)) * 16, bl = Math.sin(time * 2.2 * f.s + f.p * 4); if (bl > .1) glow(sc, { x, y: f.p > 3.5 ? y + 34 : y, w: 1, h: 1, c: '#eaff9c' }, ff * bl); } }
     ctx.drawImage(scene, 0, 0, W, WATER, 0, 0, W, WATER);
-    water(ctx, scene, k, time, sunPos, moonPos);
-    lilies(ctx, time, k);
+    water(ctx, scene, k, time, sunPos, moonPos, stm);
+    const wv = k.wM !== undefined && k.wM < .995 ? 1 - k.wM : 0;   /* v180: was nach dem Schleier aufs Wasser kommt (Seerosen, Steg), bekommt ihn hier eigens */
+    if (wv) { ctx.fillStyle = `rgba(0,0,0,${(wv * WXD_WASSER).toFixed(3)})`; ctx.fillRect(0, WATER, W, H - WATER); }
+    const nfA = Math.min(.55, (wx.fog || 0) * .5);   /* Nebel: Steg und Seerosen nehmen die Nebelfarbe an wie Wasser und Wege */
+    const nass = (zeichne) => { if (!wv && nfA < .01) return zeichne(ctx); WETG.clearRect(0, WATER - 12, W, H - WATER + 12); zeichne(WETG); WETG.globalCompositeOperation = 'source-atop';
+      if (wv) { WETG.fillStyle = `rgba(0,0,0,${wv.toFixed(3)})`; WETG.fillRect(0, WATER - 12, W, H - WATER + 12); }
+      if (nfA >= .01) { WETG.globalAlpha = nfA; WETG.fillStyle = rgb(mix(k.bot, hx('#e8ecf0'), .5)); WETG.fillRect(0, WATER - 12, W, H - WATER + 12); WETG.globalAlpha = 1; }
+      WETG.globalCompositeOperation = 'source-over'; ctx.drawImage(WETC, 0, 0); };
+    if (rn > .01) { const dimR = 1 - .35 * n; for (const q of RIP) { if (!q.w) continue; const u = Math.min(1, q.life / .7), a = (1 - u) * dimR, hw = 1 + Math.round(u * 3);   /* v180: Regenringe gleich aufs Wasser, alles was schwimmt deckt sie */
+        ctx.globalAlpha = a * .6; R(ctx, q.x - hw, q.y, 1, 1, '#e8f6ff'); R(ctx, q.x + hw, q.y, 1, 1, '#e8f6ff'); ctx.globalAlpha = a * .45; R(ctx, q.x - hw + 1, q.y - 1, hw * 2 - 1, 1, '#e8f6ff'); ctx.globalAlpha = a * .25; R(ctx, q.x - hw + 1, q.y + 1, hw * 2 - 1, 1, '#e8f6ff'); } ctx.globalAlpha = 1; }
+    nass(g => lilies(g, time, k));
     {   // Morgennebel über dem See
       const mq = t > .15 && t < .34 ? Math.sin((t - .15) / .19 * Math.PI) : 0;
-      if (mq > .02) for (let i = 0; i < 5; i++) { const yy = WATER + 3 + i * 6, off = (time * (2 + i) + i * 70) % (W + 120) - 60; ctx.globalAlpha = mq * (.32 - i * .04); R(ctx, Math.round(off) - 60, yy, 140, 3, '#f4f6fb'); R(ctx, Math.round(off + 180) % (W + 120) - 60, yy + 2, 110, 2, '#f4f6fb'); } ctx.globalAlpha = 1; }
+      if (mq > .02) { if (!MNB) { MNB = ART.mk(W + 160, 40); const mg = MNB.getContext('2d'), r = ART.rng(23); mg.fillStyle = '#f4f6fb'; for (let i = 0; i < 9; i++) ART.fetzen(mg, Math.floor(r() * (W + 40)), 2 + i * 4 + Math.floor(r() * 3), 70 + Math.floor(r() * 90), 2 + Math.floor(r() * 3), r, .7, false); }   /* v180: Morgendunst als zerfaserte Fetzen statt eckiger Streifen */
+        for (let i = 0; i < 2; i++) { const off = ((time * (2.5 + i * 1.5) + i * 140) % (W + 160)) - 160; ctx.globalAlpha = mq * (i ? .35 : .45); ctx.drawImage(MNB, Math.round(off), WATER + 1 + i * 3); ctx.drawImage(MNB, Math.round(off) - (W + 160), WATER + 1 + i * 3); } ctx.globalAlpha = 1; } }
     {   // Entenfamilie: schwimmt am Tag dicht am Ufer entlang, dreht manchmal eine Runde am Steg und schwimmt rechts ganz aus dem Bild
       const P = 120, cyD = Math.floor(time / P), u = time % P, loop = cyD % 2 === 0, LA = 86, LO = loop ? 47 : 0, LEN = LA + LO + (W + 40 - 66), SP = 7;
       if (DK.cyc !== cyD) { DK.cyc = cyD; DK.day = n < .4 && !gew && ART.selten('enten', cyD, .45); }   /* v156: nur alle paar Spieltage, zufällig */   /* bei Gewitter bleiben die Enten weg, Regen stört sie nicht */
       const at = d => { if (d < LA) return { x: -20 + d, y: WATER + 5, f: 1 }; if (d < LA + LO) { const a = (d - LA) / LO * Math.PI * 2; return { x: 66 + 10 * Math.sin(a), y: WATER + 10 - 5 * Math.cos(a), f: Math.cos(a) >= 0 ? 1 : -1 }; } const d2 = d - LA - LO; return { x: 66 + d2, y: WATER + 5 + Math.round(Math.sin(d2 * .05)), f: 1 }; };
+      { const auf = stm > .01 || (cl > .3 && ART.wetter(Date.now()).storm > .5); if (auf && DK.day && !DK.flucht) { DK.flucht = 1; SFX.play('quack', { vol: .8, gap: 1 }); } if (!auf) DK.flucht = 0;   /* v180: zieht ein Gewitter auf, paddeln die Enten flugs davon */
+        if (DK.flucht) DK.extra = (DK.extra || 0) + dt * SP * 2.2; }
       if (DK.boost > 0) { DK.boost -= dt; DK.extra = (DK.extra || 0) + dt * SP * 1.6; } if (DK.cyc2 !== cyD) { DK.cyc2 = cyD; DK.extra = 0; }   /* angetippt: kurz schneller */
       const d0 = u * SP + (DK.extra || 0); delete HIT.ducks; if (DK.day && d0 < LEN + 30) { const mq = at(Math.min(d0, LEN)); if (mq.x > -6 && mq.x < W + 6) HIT.ducks = { x: Math.round(mq.x) - 22, y: Math.round(mq.y) - 6, w: 30, h: 10, gim: 'ducks' };
         const m = at(Math.min(d0, LEN)); if (m.x > -6 && m.x < W + 6 && Math.random() < dt * .08) SFX.play('quack', { pan: SFX.panX(m.x), vol: .7, gap: 9 });
@@ -621,9 +735,9 @@ const SCENE = (() => {
     const PX = 44;   // Steg: kurz, gerade ins Wasser. Muss VOR dem Angler stehen: stand die Zeile weiter unten, brach das Bild ab, sobald nachts der Angler saß (Steg, Boote, Hinweise fehlten)
     // Steg und Ruderboot vorne im Wasser
     ctx.globalAlpha = .22; R(ctx, PX - 5, WATER + 2, 12, 14, '#0b1030'); ctx.globalAlpha = 1;
-    tinted(ctx, PIER, PX - 6, WATER - 3, n * .5);
+    nass(g => tinted(g, PIER, PX - 6, WATER - 3, n * .5));
     if (PROMC) for (const a of PROMC) if (a.act === 'pier' && a.st === 'act' && a !== ANG) {   // geht von vorn gesehen auf den Steg, schaut aufs Wasser, geht von hinten gesehen zurück
-      const q = 1 - a.t / (a.tt || 1), out = q < .3, back = q > .7, dep = out ? q / .3 : back ? (1 - q) / .3 : 1, by = ART.PROM + 4 + Math.round(dep * (WATER + 7 - ART.PROM - 4));
+      const tt = a.tt || 1, el = tt - a.t, wT = Math.min(2.6, tt * .3), q = 1 - a.t / tt, out = el < wT, back = a.t < wT, dep = out ? el / wT : back ? a.t / wT : 1, by = ART.PROM + 4 + Math.round(dep * (WATER + 7 - ART.PROM - 4));
       const F = WORKERS.front(a.vn !== undefined ? a.vn : a.v, back), fr = (out || back) ? F[Math.floor(Math.abs(by - ART.PROM) / 2) % 4] : F[4];
       ctx.save(); if (n > .01) ctx.filter = 'brightness(' + Math.round((1 - n * .5) * 100) + '%)'; ART.blit(ctx, fr, PX, by + 1, null, false); ctx.restore(); }
     if (ANG) {   // nachts: Angler sitzt am Stegende, Laterne neben sich, Schwimmer zuckt ab und zu
@@ -683,9 +797,9 @@ const SCENE = (() => {
     if (wx.fog > .01) { const lampN = Math.min(1, Math.max(0, (Math.max(nL, .5 * wx.fog) - .2) / .5)); ART.nebel(ctx, k, wx, L, lampN, time, G, WATER); }   /* v152: Nebel über dem ganzen Hof, Laternen mit Lichthof */
     if (rn > .01) {   // Regen: schräge Tropfenstreifen in zwei Tiefen, Ringe auf dem Wasser, kleine Spritzer auf den Wegen
       const dim = 1 - .35 * n; ART.regen(ctx, wx, time, dt, n, H);
-      let sp = (70 + 40 * stm) * rn * (dt || 0); while (Math.random() < sp--) { const w = Math.random() < .65; RIP.push({ w, x: Math.floor(Math.random() * W), y: w ? WATER + 2 + Math.floor(Math.random() * (H - WATER - 3)) : Math.random() < .5 ? G + 4 + Math.floor(Math.random() * 4) : ART.PROM + 1 + Math.floor(Math.random() * 5), life: 0 }); }
+      let sp = (70 + 40 * stm) * rn * (dt || 0); while (Math.random() < sp--) { const w = Math.random() < .65, rx = Math.floor(Math.random() * W); if (w && rx > PX - 9 && rx < PX + 9) continue; const ry0 = WATER + 2 + Math.floor(Math.random() * (H - WATER - 3)); if (w && LILY.some(l => Math.abs(rx - l.x) < 13 && ry0 > l.y - 4 && ry0 < l.y + 7)) continue;   /* nicht auf den Seerosen */   /* v180: kein Platscher auf dem Steg */ RIP.push({ w, x: rx, y: w ? ry0 : Math.random() < .5 ? G + 4 + Math.floor(Math.random() * 4) : ART.PROM + 1 + Math.floor(Math.random() * 5), life: 0 }); }
       for (let i = RIP.length - 1; i >= 0; i--) { const q = RIP[i]; q.life += dt || 0; const max = q.w ? .7 : .22; if (q.life > max) { RIP.splice(i, 1); continue; } const u = q.life / max, a = (1 - u) * dim;
-        if (q.w) { const hw = 1 + Math.round(u * 3); ctx.globalAlpha = a * .6; R(ctx, q.x - hw, q.y, 1, 1, '#e8f6ff'); R(ctx, q.x + hw, q.y, 1, 1, '#e8f6ff'); ctx.globalAlpha = a * .45; R(ctx, q.x - hw + 1, q.y - 1, hw * 2 - 1, 1, '#e8f6ff'); ctx.globalAlpha = a * .25; R(ctx, q.x - hw + 1, q.y + 1, hw * 2 - 1, 1, '#e8f6ff'); }
+        if (q.w) continue;   /* Wasserringe zeichnet ringeWasser() direkt nach dem Wasser – Boote, Dampfer, Steg, Seerosen, Enten liegen darüber */
         else { const o = u < .5 ? 1 : 2; ctx.globalAlpha = a * .55; R(ctx, q.x - o, q.y - o, 1, 1, '#e8f0f8'); R(ctx, q.x + o, q.y - o, 1, 1, '#e8f0f8'); if (u < .5) R(ctx, q.x, q.y, 1, 1, '#e8f0f8'); } }
       ctx.globalAlpha = 1;
       { let nd = (9 + 4 * stm) * rn * (dt || 0); while (Math.random() < nd--) SFX.play('drip', { pan: Math.random() * 1.6 - .8, vol: .35 + Math.random() * .65, gap: .02 }); }   /* viele einzelne Tropfen statt Rauschen (v135) */

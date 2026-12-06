@@ -678,3 +678,7 @@ html.leitmodus, html.leitmodus body { background: #141826; overflow: hidden; }
 .lrklt th small { font-weight: 400; opacity: .7; font-size: .75em; }
 .lrklt input { width: 1.4em; height: 1.4em; accent-color: #e0b04f; }
 .lralle td { background: #182238; color: #ffcf6a; }
+
+/* v180: Tageszeit-Regler (nur Vorschau) */
+.panel .zeitregler, .zeitregler { display: flex !important; flex-wrap: wrap; align-items: center; justify-content: flex-start; text-align: left; gap: .3em .8em; margin: .6em 0 .4em; padding: 0; height: auto; min-height: 0; font-size: .9em; }
+.zeitregler input[type=range] { flex: 1 1 100%; width: 100%; min-width: 0; height: 26px; min-height: 0; margin: 0; padding: 0; accent-color: #e0b04f; }

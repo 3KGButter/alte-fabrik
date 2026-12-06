@@ -224,7 +224,11 @@
 
   // ---------- Hauptschleife ----------
   /* Tageszeit 0..1 (Feuerwerk und alles andere laufen zur echten Tageszeit) */
-  window.SPIELTAG = () => dayT();   /* v153: Leitraum nutzt dieselbe Spielzeit */
+  window.SPIELTAG = () => dayT();
+  document.addEventListener('pointerdown', e => { if (e.target && e.target.id === 'zeitRegler') window.REGLER_ZIEHT = true; }, true);
+  document.addEventListener('pointerup', () => { if (window.REGLER_ZIEHT) setTimeout(() => { window.REGLER_ZIEHT = false; }, 300); }, true);
+  document.addEventListener('pointercancel', () => { window.REGLER_ZIEHT = false; }, true);
+  document.addEventListener('input', e => { if (e.target && e.target.id === 'zeitRegler') { window.FORCE_T = Number(e.target.value) / 1000; const a = document.getElementById('zeitAnz'); if (a) a.textContent = clockText(dayT()).split(' · ')[0]; } });   /* v180: Vorschau – Tageszeit stufenlos (bleibt stehen, bis „normal“) */   /* v153: Leitraum nutzt dieselbe Spielzeit */
   function dayT() { if (window.FORCE_T !== undefined) return window.FORCE_T; const p = (window.DAY_MINUTES || 10) * 60000; return ((now() % p) / p + .35 + (window.T_OFF || 0)) % 1; }   /* T_OFF: Zeitsprung in der Vorschau */
   function frame(ts) {
     requestAnimationFrame(frame);
@@ -334,6 +338,7 @@
   }
   function renderPanel(force) {
     if (!D) return;
+    if (window.REGLER_ZIEHT && !force) return;   /* v180: Tageszeit-Regler nicht unter dem Finger austauschen */
     const html = panelHTML();
     if (!force && html === lastSig) return;
     lastSig = html; swapPanel(html);
@@ -627,10 +632,11 @@
     const u = D.user;
     let h = `<h2>Menü</h2><p><b>${esc(u.tag)}</b> · ${esc(u.klasse || '')} · ${fmt(u.xp)} XP · Level ${u.level}${(S().stamps || 0) >= R().orders.stampsForTitle ? ' · ' + esc(R().orders.title) : ''}</p>
       <div class="btns"><button class="btn" data-act="tutorial">So funktioniert's</button><button class="btn" data-act="refresh">Neu laden</button><button class="btn" data-act="theme">Hell / Dunkel</button><button class="btn" data-act="logout">Abmelden</button></div>`;
-    if (MOCK) h += `<h3>Vorschau-Werkzeuge</h3><div class="btns"><button class="btn" data-act="mock" data-id="mockSkip">12 Stunden vorspulen</button><button class="btn" data-act="mock" data-id="mockBau">Bauarbeiten beenden</button><button class="btn" data-act="mock" data-id="mockRich">+500 Zahnräder</button><button class="btn" data-act="mock" data-id="mockParts">+300 Teile</button><button class="btn" data-act="mock" data-id="mockStamps">+10 Stempel</button><button class="btn" data-act="mock" data-id="mockLok">Klassen-Lok: nächste Stufe</button><button class="btn" data-act="mock" data-id="mockLokTag">Lok-Geschenk wieder voll</button><button class="btn" data-act="mock" data-id="mockReset">Zurücksetzen</button></div><h3>Tageszeit</h3><div class="btns"><button class="btn" data-act="zeit" data-id=".27">Morgen</button><button class="btn" data-act="zeit" data-id=".45">Mittag</button><button class="btn" data-act="zeit" data-id=".76">Abend</button><button class="btn" data-act="zeit" data-id=".93">Nacht</button><button class="btn" data-act="zeit" data-id="echt">normal</button></div>
+    if (MOCK) h += `<h3>Vorschau-Werkzeuge</h3><div class="btns"><button class="btn" data-act="mock" data-id="mockSkip">12 Stunden vorspulen</button><button class="btn" data-act="mock" data-id="mockBau">Bauarbeiten beenden</button><button class="btn" data-act="mock" data-id="mockRich">+500 Zahnräder</button><button class="btn" data-act="mock" data-id="mockParts">+300 Teile</button><button class="btn" data-act="mock" data-id="mockStamps">+10 Stempel</button><button class="btn" data-act="mock" data-id="mockLok">Klassen-Lok: nächste Stufe</button><button class="btn" data-act="mock" data-id="mockLokTag">Lok-Geschenk wieder voll</button><button class="btn" data-act="mock" data-id="mockReset">Zurücksetzen</button></div><h3>Tageszeit</h3><div class="btns"><button class="btn" data-act="zeit" data-id=".27">Morgen</button><button class="btn" data-act="zeit" data-id=".45">Mittag</button><button class="btn" data-act="zeit" data-id=".76">Abend</button><button class="btn" data-act="zeit" data-id=".93">Nacht</button><button class="btn" data-act="zeit" data-id="echt">normal</button></div><label class="zeitregler">Tageszeit genau: <b id="zeitAnz">${clockText(dayT()).split(' · ')[0]}</b><input type="range" id="zeitRegler" min="0" max="1000" step="1" value="${Math.round(dayT() * 1000)}"></label>
       <p class="small">Wetter:</p><div class="btns">${[['', 'nach Plan'], ['klar', 'klar'], ['regen', 'Regen'], ['gewitter', 'Gewitter'], ['nebel', 'Nebel']].map(([w, n]) => `<button class="btn x ${(window.FORCE_WX || '') === w ? 'main' : ''}" data-act="wetter" data-id="${w}">${n}</button>`).join('')}</div>
       <p class="small">Fortschritt in Mebis:</p><div class="btns">${['frueh', 'mitte', 'weit', 'alles'].map(s => `<button class="btn x" data-act="stand" data-id="${s}">${s}</button>`).join('')}</div>`;
-    h += `<p class="small">Die Alte Fabrik · Fortschritt aus deinem Mebis-Kurs. Die Fabrik zählt nicht für XP oder Noten.</p>`;
+    const ver = (() => { try { const m = [...document.scripts].map(x => /[?&]v=(\d+)/.exec(x.src)).find(Boolean); return m ? ' · Version ' + m[1] : ''; } catch (e) { return ''; } })();   /* v179: Versionsnummer auch im Spiel */
+    h += `<p class="small">Die Alte Fabrik${ver} · Fortschritt aus deinem Mebis-Kurs. Die Fabrik zählt nicht für XP oder Noten.</p>`;
     h += `<details class="lizenz"><summary>Lizenzen &amp; Quellen</summary><div class="small">
       <p><b>Geräusche</b> (frei nutzbar): Kenney, kenney.nl (RPG Audio, Impact Sounds, Sci-Fi Sounds, CC0) · „Crickets Ambient Noise“ von Wolfgang_, OpenGameArt (CC0) · „Rocket launch“ von Sanderboah, freesound (CC0) · „Neutral ambient drone“ von xkeril, freesound (CC0) · „firework single“, Pixabay (Pixabay-Lizenz). Weitere Töne entstehen im Spiel selbst.</p>
       <p><b>Mit Namensnennung</b> (CC BY 3.0): „Stream“ von mystiscool (freesound.org) · „Hoot Owl“ von Mike Koenig (soundbible.com).</p>
@@ -684,7 +690,7 @@
     if (a === 'theme') { const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); const nx = cur === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = nx; store.set('altefabrik_theme', nx); return; }
     if (a === 'logout') { store.del('altefabrik_cred'); location.reload(); return; }
     if (a === 'mock') { await act({ action: id }); return renderPanel(true); }
-    if (a === 'zeit') { const p = (window.DAY_MINUTES || 10) * 60000, roh = ((now() % p) / p + .35) % 1; window.T_OFF = id === 'echt' ? 0 : ((Number(id) - roh) % 1 + 1) % 1; return toast(id === 'echt' ? 'Tageszeit läuft wieder normal.' : 'Sprung zu ' + clockText(dayT()).split(' · ')[0] + '.'); }   /* v168: nur Vorschau */
+    if (a === 'zeit') { const p = (window.DAY_MINUTES || 10) * 60000, roh = ((now() % p) / p + .35) % 1; window.FORCE_T = undefined; window.T_OFF = id === 'echt' ? 0 : ((Number(id) - roh) % 1 + 1) % 1; return toast(id === 'echt' ? 'Tageszeit läuft wieder normal.' : 'Sprung zu ' + clockText(dayT()).split(' · ')[0] + '.'); }   /* v168: nur Vorschau */
     if (a === 'lokGeschenk') { const r = await act({ action: 'lokGeschenk' }); if (r && r.ok) { toast(r.msg); popAt('lok', 'gears'); } return renderPanel(true); }
     if (a === 'stand') { await act({ action: 'mockStand', stand: id }); return renderPanel(true); }
     if (a === 'wetter') { if (id) window.FORCE_WX = id; else delete window.FORCE_WX; return renderPanel(true); }

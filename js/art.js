@@ -6,6 +6,7 @@ const ART = (() => {
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   const OCC = { on: false, list: [], cover(img, x, y) { if (this.list.length) this.list.push({ img, x, y, cover: true }); } };   /* cover: später Gezeichnetes, das Personen verdeckt */   // beim Zeichnen von Personen gesammelt (siehe glowPass)
   const R = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  const discRund = (g, x, y, r, c) => { for (let dy = -r; dy <= r; dy++) { const w = Math.floor(Math.sqrt((r + .5) ** 2 - dy * dy)); R(g, x - w, y + dy, 2 * w + 1, 1, c); } };   /* v180: runde Pixelscheibe (ohne Spitzen oben/unten) für Sonne */
   const disc = (g, x, y, r, c) => { for (let dy = -r; dy <= r; dy++) { const w = Math.round(Math.sqrt(r * r - dy * dy)); R(g, x - w, y + dy, 2 * w + 1, 1, c); } };
   const hx = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   const rgb = a => `rgb(${a[0] | 0},${a[1] | 0},${a[2] | 0})`;
@@ -85,9 +86,10 @@ const ART = (() => {
       S.fog = z.fog > .5 ? Math.min(1, S.fog + d / 25) : Math.max(0, S.fog - d / 40); }   /* Nebel zieht in 25 s auf und löst sich in 40 s auf */
     return { cloud: S.cloud, rain: S.rain, storm: S.storm, fog: S.fog, going: S.going }; }
   // Farben des Tages bei Regen: grauer, dunkler, dazu ein kühler Schleier über allem
-  function wetK(k, r, s) { if (!(r > .001)) return k; const o = { t: k.t, night: k.night };
-    CK.forEach(c => { const v = k[c], g = v[0] * .3 + v[1] * .59 + v[2] * .11, grey = [g * .9 + 4, g * .94 + 6, g + 10], q = (c === 'top' || c === 'bot' || c === 'cloud' ? .8 : .5) * r, dk = 1 - (.13 + .1 * s) * r; o[c] = mix(v, grey, q).map(x => x * dk); });
-    const t = k.tint, a2 = (.2 + .1 * s) * r, a = 1 - (1 - t[3]) * (1 - a2), w = a2 / (a2 + t[3] + 1e-6), c2 = mix([t[0], t[1], t[2]], mix([74, 86, 108], [22, 26, 44], k.night), w);   /* nachts ein dunkler statt eines hellgrauen Schleiers */ o.tint = [c2[0], c2[1], c2[2], a]; return o; }
+  const GW = { t: 0, v1: 0, v2: 0 }, WXD = { r: .22, s: .16, tr: .34, ts: .22, anteil: .3, schleier: .6 };   // v180: wie stark Regen/Gewitter abdunkeln   // Weg der Gewitterwolken (v180)
+  function wetK(k, r, s) { if (!(r > .001)) return k; const o = { t: k.t, night: k.night, wcl: r, wst: s || 0 };
+    CK.forEach(c => { const v = k[c], g = v[0] * .3 + v[1] * .59 + v[2] * .11, grey = mix([g * .9 + 4, g * .94 + 6, g + 10], [g * .86 + 2, g * .97 + 6, g * .95 + 6], s || 0), q = (c === 'top' || c === 'bot' || c === 'cloud' ? .8 : .5) * r, dk = 1 - (WXD.r + WXD.s * s) * r * WXD.anteil;   /* v180: Farben nur zum Teil abdunkeln – den Rest macht ein gleichmäßiger Schleier über allem (wM), damit Wege, Steg und Sprites mitdunkeln */ o[c] = mix(v, grey, q).map(x => x * dk); });
+    const F = 1 - (WXD.r + WXD.s * s) * r; o.wM = F / (1 - (WXD.r + WXD.s * s) * r * WXD.anteil); const t = k.tint, a2 = (WXD.tr + WXD.ts * s) * r * WXD.schleier, a = 1 - (1 - t[3]) * (1 - a2), w = a2 / (a2 + t[3] + 1e-6), c2 = mix([t[0], t[1], t[2]], mix(mix([74, 86, 108], [40, 48, 58], (s || 0) * .8 + r * .2), [22, 26, 44], k.night), w);   /* v180: Gewitter-Schleier dunkel statt hellgrau, sonst wirken Gebäude und Bäume blass */   /* nachts ein dunkler statt eines hellgrauen Schleiers */ o.tint = [c2[0], c2[1], c2[2], a]; return o; }
   // Wetter zeichnen (v137): gemeinsam für den Werkshof und für den Blick durch die Hallenfenster
   const CALM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);   /* „weniger Bewegung“: kein Aufblitzen */
   function wetterHimmel(sc, k, wx, hz, time, vol) {   // Wolkendecke, Regenwolken, Blitz (Rückgabe: Helligkeit des Blitzes 0..1) und Donner
@@ -101,6 +103,22 @@ const ART = (() => {
         for (let j = 0; j < nb; j++) { const dx = Math.round(6 + (j + .5) / nb * (w - 12)), r = 3 + ((i * 3 + j * 5) % 4) + (j === Math.floor(nb / 2) ? 2 : 0); for (let yy = -r; yy <= 0; yy++) { const hw = Math.round(Math.sqrt(r * r - yy * yy) * 1.5); R(sc, x + dx - hw, b - 3 + yy, hw * 2 + 1, 1, yy === -r ? cHi : cm); } }
         R(sc, x + 1, b - 3, w - 2, 1, cm); R(sc, x, b - 2, w, 1, cm); R(sc, x, b - 1, w, 1, cu); R(sc, x + 3, b, w - 6, 1, cu); }
       sc.globalAlpha = 1;
+      if (stm > .02) {   /* v180: Gewitterwolken – dunkle Wolkenbank mit zerrissener Unterkante, rollende Türme mit hellen Kuppen, tief ziehende Fetzen; der Blitz erhellt sie von innen */
+        const slot = Math.floor(time / 9), u = time - (slot * 9 + 1 + wxHash(slot * 3 + 12) * 4), fl = wxHash(slot * 3 + 11) < .6 && u >= 0 && u < .34 ? (u < .09 ? 1 : u < .17 ? .15 : u < .26 ? .6 : .2) : 0;
+        const dunkel = mix(oc, [14, 16, 26], .45 + .2 * n), koerper = mix(oc, [26, 28, 40], .28), kuppe = mix(oc, [235, 238, 245], .22 * (1 - n) + .05), blitz = [210, 220, 255];
+        const C = (c, f) => rgb(fl > 0 ? mix(c, blitz, fl * f) : c), cD = C(dunkel, .35), cK = C(koerper, .5), cH = C(kuppe, .7), cR = C(mix(koerper, kuppe, .5), .6);
+        sc.globalAlpha = Math.min(1, stm * 1.4);
+        const dtw = Math.max(0, Math.min(.1, time - (GW.t || time))); GW.t = time; GW.v1 += dtw * (2.2 + 3 * stm); GW.v2 += dtw * (9 + 8 * stm); const v1 = GW.v1;   /* Weg aufsummieren: Tempo ändert sich, Position springt nicht */
+        for (let i = 0; i < 6; i++) {   // rollende Wolkentürme: Scheiben übereinander, Kuppe hell, Bauch dunkel, Unterseite flach und zerfranst
+          const bw = 38 + (i * 37) % 22, x0 = ((i * 97 + v1) % (W + bw + 40)) - bw - 20, by = 32 + (i * 13) % 16;
+          for (let j = 0; j < 5; j++) { const cx = x0 + 6 + j * (bw - 12) / 4, r = 5 + ((i * 5 + j * 3) % 4) + (j === 2 ? 3 : 0), cy = by - r + 2 + ((i + j) % 2);
+            for (let yy = -r; yy <= r; yy++) { const hw = Math.round(Math.sqrt(r * r - yy * yy) * 1.3), y = Math.round(cy + yy); if (y > by) continue; R(sc, Math.round(cx - hw), y, hw * 2 + 1, 1, yy < -r * .55 ? cH : yy < -r * .2 ? cR : cK); } }
+          R(sc, Math.round(x0) + 4, by, bw - 8, 1, cD);
+        }
+        for (let i = 0; i < 7; i++) {   // tiefe Fetzen, schnell
+          const lw = 12 + (i * 11) % 12, x = ((i * 61 + GW.v2) % (W + lw + 20)) - lw - 10, y = 58 + (i * 7) % 14;
+          sc.globalAlpha = Math.min(1, stm * 1.2) * .75; R(sc, Math.round(x), y, lw, 1, cK); R(sc, Math.round(x) + 3, y + 1, lw - 7, 1, cD); R(sc, Math.round(x) + lw - 2, y - 1, 3, 1, cK); }
+        sc.globalAlpha = 1; }
       if (stm > .5) {   // Gewitter: alle paar Sekunden ein Blitz hinter den Gebäuden, der Donner folgt mit Abstand
         const slot = Math.floor(time / 9), u = time - (slot * 9 + 1 + wxHash(slot * 3 + 12) * 4);
         if (wxHash(slot * 3 + 11) < .6) {
@@ -118,7 +136,12 @@ const ART = (() => {
   const nebelFarbe = k => mix(mix([196, 188, 184], [52, 56, 78], k.night), k.bot, .25);
   function nebelHimmel(sc, k, wx, hz) { const f = wx.fog || 0; if (!(f > .01)) return; sc.globalAlpha = .82 * f; R(sc, 0, 0, W, hz, rgb(nebelFarbe(k))); sc.globalAlpha = 1; }
   const NBC = mk(W, H), NBG = NBC.getContext('2d'), NSC = mk(W * 2, H), NSG = NSC.getContext('2d');
-  { const r = rng(11); for (let i = 0; i < 90; i++) { const x = r() * W * 2, y = r() * H, w = 40 + r() * 90, h = 5 + r() * 9; NSG.globalAlpha = .08 + r() * .1; NSG.fillStyle = '#ffffff'; NSG.beginPath(); NSG.ellipse(x, y, w / 2, h / 2, 0, 0, Math.PI * 2); NSG.fill(); if (x + w > W * 2) { NSG.beginPath(); NSG.ellipse(x - W * 2, y, w / 2, h / 2, 0, 0, Math.PI * 2); NSG.fill(); } } NSG.globalAlpha = 1; }
+  /* v180: Nebelfetzen statt Ovale – lange, dünne Fasern (1 px hoch), versetzt übereinander, mit Lücken und ausgefransten Enden */
+  function fetzen(g, x0, y0, len, zeilen, r, a0, wrap) {
+    for (let z = 0; z < zeilen; z++) { const mitte = 1 - Math.abs(z - (zeilen - 1) / 2) / (zeilen / 2 + .5), l = Math.round(len * (.45 + .55 * mitte) * (.75 + r() * .4)), xs = x0 + Math.round((len - l) * (.3 + r() * .4)) + Math.round((z - zeilen / 2) * (r() * 6 - 1)), y = y0 + z;
+      let x = xs; while (x < xs + l) { const seg = 3 + Math.floor(r() * 14), lu = r() < .35 ? 1 + Math.floor(r() * 3) : 0, rand = Math.min(x - xs, xs + l - x) / (l * .5);
+        g.globalAlpha = a0 * (.35 + .65 * mitte) * Math.min(1, .3 + rand * 1.4) * (.7 + r() * .3); g.fillRect(x, y, seg, 1); if (wrap && x + seg > W * 2) g.fillRect(x - W * 2, y, seg, 1); x += seg + lu; } } g.globalAlpha = 1; }
+  { const r = rng(11); NSG.fillStyle = '#ffffff'; for (let i = 0; i < 70; i++) { const x = Math.floor(r() * W * 2), y = Math.floor(r() * H), len = 50 + Math.floor(r() * 110), z = 3 + Math.floor(r() * 5); fetzen(NSG, x, y, len, z, r, .12 + r() * .12, true); } }
   function nebel(g, k, wx, L, lamp, time, gTop, gWater) { const f = wx.fog || 0; if (!(f > .01)) return;
     const fc = nebelFarbe(k), c = fc.map(Math.round).join(',');
     const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, `rgba(${c},${.9 * f})`); gr.addColorStop(Math.max(0, (gTop - 30) / H), `rgba(${c},${.9 * f})`);
@@ -171,9 +194,9 @@ const ART = (() => {
     return { c, f, w, h, win: groups(win), fire: groups(fire), rows };
   }
   // zeichnet Sprite mit Mittelpunkt cx und Unterkante b; sammelt Fenster für das Nachtleuchten
-  function blit(g, s, cx, b, L, flip) {
+  function blit(g, s, cx, b, L, flip, nurPos) {
     const x = Math.round(cx) - Math.floor(s.w / 2) - 1, y = Math.round(b) - s.h - 1;
-    g.drawImage(flip ? s.f : s.c, x, y);
+    if (!nurPos) g.drawImage(flip ? s.f : s.c, x, y);   /* v180: nurPos – zeichnet der Aufrufer selbst (Wind) */
     if (OCC.on) OCC.list.push({ img: flip ? s.f : s.c, x, y });   // Personen merken: Lichtschein wird dort ausgespart
     if (L && !flip) s.win.forEach(r => L.push({ x: x + r.x, y: y + r.y, w: r.w, h: r.h }));
     return { x: x + 1, y: y + 1, s };
@@ -749,7 +772,8 @@ const ART = (() => {
     if (t > .15 && t < .82) {
       const p = (t - .15) / .67, sx = 16 + p * (W - 32), sy = 96 - Math.sin(p * Math.PI) * 74, low = 1 - Math.sin(p * Math.PI);
       const c = mix(hx('#fff4c8'), hx('#ff9a50'), Math.min(1, low * 1.3)), cs = rgb(c);
-      sc.globalAlpha = .2; disc(sc, sx, sy, 11, cs); sc.globalAlpha = .35; disc(sc, sx, sy, 8, cs); sc.globalAlpha = 1; disc(sc, sx, sy, 5, cs);
+      const sa = 1 - Math.min(.92, (k.wcl || 0) * (.75 + .25 * (k.wst || 0)));   /* v180: unter der Wolkendecke verschwindet die Sonne fast ganz */
+      sc.globalAlpha = .2 * sa; discRund(sc, sx, sy, 11, cs); sc.globalAlpha = .35 * sa; discRund(sc, sx, sy, 8, cs); sc.globalAlpha = sa; discRund(sc, sx, sy, 5, cs); sc.globalAlpha = 1;
       sunPos = { x: sx, c };
     }
     const tt = t < .5 ? t + 1 : t;
@@ -767,26 +791,32 @@ const ART = (() => {
     }
     const cc = rgb(k.cloud), cs = rgb(mix(k.cloud, k.top, .32)), cs2 = rgb(mix(k.cloud, k.top, .55)), chl = rgb(mix(k.cloud, hx('#ffffff'), .55 * (1 - n)));
     sc.globalAlpha = .95;
-    for (const c of clouds) {   // flache Haufenwolken: breiter Körper mit glatter Unterseite, oben ein paar kleine Quellungen
+    const wa = 1 - Math.min(1, (k.wcl || 0) * 1.25); if (wa < 1) sc.globalAlpha = Math.max(0, wa);   /* v180: Schönwetterwolken gehen in der grauen Decke auf */
+    if (wa > 0) for (const c of clouds) {   // flache Haufenwolken: breiter Körper mit glatter Unterseite, oben ein paar kleine Quellungen
       const x = Math.round(((c.x + time * c.v) % (W + 80)) - 40), b = c.y, w = c.w;
       for (const p of c.bumps) for (let yy = -p.r; yy <= 0; yy++) { const hw = Math.round(Math.sqrt(p.r * p.r - yy * yy) * 1.4); R(sc, x + p.dx - hw, b - 3 + yy, 2 * hw + 1, 1, yy === -p.r ? chl : cc); }
       R(sc, x + 1, b - 3, w - 2, 1, cc); R(sc, x, b - 2, w, 1, cc); R(sc, x, b - 1, w, 1, cs); R(sc, x + 2, b, w - 4, 1, cs2);
     }
     sc.globalAlpha = 1;
-    sc.drawImage(cachedLayer('land' + hz, hz + 2, kq(k.far, k.bot, k.near, k.tree, k.top, n), sc => {   /* Berge, Dunst und Wald: ändern sich nur mit den Tagesfarben */
+    /* v180: Licht im Hintergrund – Sonnen-/Mondkante auf der zugewandten Seite, Luftperspektive (je weiter, desto mehr Himmelsfarbe) */
+    const LQ = sunPos ? { x: Math.round(Math.max(-1, Math.min(1, (sunPos.x - W / 2) / (W * .42))) * 8) / 8, c: sunPos.c, s: Math.round(Math.min(1, .35 + (1 - Math.sin(Math.max(0, Math.min(1, (t - .15) / .67)) * Math.PI)) * .9) * 4) / 4 } : moonPos ? { x: Math.round(Math.max(-1, Math.min(1, (moonPos.x - W / 2) / (W * .42))) * 8) / 8, c: hx('#c8d2ff'), s: Math.round(n * .5 * 4) / 4 } : null;
+    sc.drawImage(cachedLayer('land' + hz, hz + 2, kq(k.far, k.bot, k.near, k.tree, k.top, n) + (LQ ? '|' + LQ.x + ',' + LQ.s + ',' + LQ.c.join('.') : ''), sc => {   /* Berge, Dunst und Wald: ändern sich nur mit den Tagesfarben */
+    const kante = (c, f) => LQ ? rgb(mix(c, LQ.c, Math.min(.85, LQ.s * f))) : null, seite = x => LQ ? (LQ.x === 0 ? -1e-3 : LQ.x) : -1;   /* v180: Lichtrichtung für den ganzen Hintergrund gleich und stufenlos (morgens von links, abends von rechts) – die Sonne ist so weit weg, dass jeder Kamm dasselbe Licht bekommt; kein Umspringen an einzelnen Bergen */
     const fA = mix(k.far, k.bot, .42), faB = rgb(fA), faL = rgb(mix(fA, k.bot, .25)), fsn = rgb(mix(fA, hx('#ffffff'), .25)), nA = mix(k.near, k.bot, .2), neB = rgb(nA), neL = rgb(mix(nA, k.bot, .18)), ne3 = rgb(mix(nA, k.bot, .3));
     const sl = (a, x) => a[Math.min(W - 1, x + 2)] - a[Math.max(0, x - 2)];
-    for (let x = 0; x < W; x++) { R(sc, x, farH[x], 1, hz - farH[x], faB); if (sl(farH, x) < 0) R(sc, x, farH[x], 1, 6, faL); if (farH[x] < 62) R(sc, x, farH[x], 1, 2, fsn); }
+    const fK = kante(fA, .55), nK = kante(nA, .6), fK2 = kante(fA, .28), nK2 = kante(nA, .3);   /* abgewandte Seite: schwächere Kante statt Lücke */
+    const sl4 = (h, x) => h[Math.min(W - 1, x + 4)] - h[Math.max(0, x - 4)];
+    for (let x = 0; x < W; x++) { R(sc, x, farH[x], 1, hz - farH[x], faB); const f = LQ ? sl4(farH, x) * seite(x) : -sl4(farH, x), zu = f > .4; if (f > 0) { sc.globalAlpha = Math.min(1, f / 2.5); R(sc, x, farH[x], 1, 6, faL); sc.globalAlpha = 1; }   /* Lichtseite weich einblenden statt an/aus */ if (farH[x] < 62) R(sc, x, farH[x], 1, 2, fsn); if (fK) R(sc, x, farH[x], 1, f > 1 ? 2 : 1, f > -.5 ? fK : fK2); }   /* Kante durchgehend, auch auf flachen Stücken; nur abgewandte Steilhänge bleiben dunkel */
     for (let i = 0; i < 6; i++) { sc.globalAlpha = .07 * (i + 1); R(sc, 0, hz - 34 + i * 4, W, 4, rgb(k.bot)); } sc.globalAlpha = 1;
-    for (let x = 0; x < W; x++) { R(sc, x, nearH[x], 1, hz - nearH[x], neB); if (sl(nearH, x) < 0) R(sc, x, nearH[x], 1, 3, neL); R(sc, x, nearH[x], 1, 1, ne3); }
+    for (let x = 0; x < W; x++) { R(sc, x, nearH[x], 1, hz - nearH[x], neB); const f = LQ ? sl4(nearH, x) * seite(x) : -sl4(nearH, x), zu = f > .4; if (f > 0) { sc.globalAlpha = Math.min(1, f / 2.5); R(sc, x, nearH[x], 1, 3, neL); sc.globalAlpha = 1; } R(sc, x, nearH[x], 1, 1, nK ? (f > -.5 ? nK : nK2) : ne3); }
     for (let i = 0; i < 4; i++) { sc.globalAlpha = .06 * (i + 1); R(sc, 0, hz - 16 + i * 3, W, 3, rgb(k.bot)); } sc.globalAlpha = 1;
-    const tree = (tr, base, cBody, cLight) => { const tp = base - tr.h; for (let i = 0; i < tr.h; i++) { const w = Math.floor(i * .36) + (i % 3 === 2 ? 1 : 0); R(sc, tr.x - w, tp + i, 2 * w + 1, 1, cBody); if (w > 0) R(sc, tr.x - w, tp + i, 1, 1, cLight); } R(sc, tr.x, base - 1, 1, 2, cBody); };
-    const fB = rgb(mix(k.near, k.tree, .45)), fL = rgb(mix(mix(k.near, k.tree, .45), k.bot, .25));
-    for (const tr of forestFar) tree(tr, hz - 3, fB, fL);
+    const tree = (tr, base, cBody, cLight, cRim) => { const tp = base - tr.h, sd = Math.sign(seite(tr.x)) || 1; for (let i = 0; i < tr.h; i++) { const w = Math.floor(i * .36) + (i % 3 === 2 ? 1 : 0); R(sc, tr.x - w, tp + i, 2 * w + 1, 1, cBody); if (w > 0) R(sc, tr.x + sd * w, tp + i, 1, 1, cLight); if (cRim && (w > 0 || i < 2) && i % 3 !== 1) R(sc, tr.x + sd * w, tp + i, 1, 1, cRim); } R(sc, tr.x, base - 1, 1, 2, cBody); };
+    const fC = mix(mix(k.near, k.tree, .45), k.bot, .12), fB = rgb(fC), fL = rgb(mix(fC, k.bot, .25)), fR = kante(fC, .45);
+    for (const tr of forestFar) tree(tr, hz - 3, fB, fL, fR);
     for (let i = 0; i < 3; i++) { sc.globalAlpha = .08 * (i + 1); R(sc, 0, hz - 10 + i * 3, W, 3, rgb(k.bot)); } sc.globalAlpha = 1;
     const aut = [mix(hx('#9a5a22'), k.tree, .35 + n * .5), mix(hx('#b8862e'), k.tree, .35 + n * .5)];
-    const roundT = (tr, base, cBody, cLight, cDark) => { const r = Math.max(4, Math.round(tr.h / 3.2)), cy = base - r - 3; disc(sc, tr.x, cy + 1, r, cDark); disc(sc, tr.x - 1, cy, r - 1, cBody); disc(sc, tr.x - 2, cy - 2, Math.max(1, r - 3), cLight); disc(sc, tr.x + r - 2, cy + 1, Math.max(1, r - 3), cBody); R(sc, tr.x, base - 4, 1, 5, cDark); };
-    for (const tr of forestNear) { const c = tr.a ? aut[tr.a - 1] : k.tree; if (tr.round) roundT(tr, hz + 1, rgb(c), rgb(mix(c, k.bot, .22)), rgb(mix(c, k.top, .25))); else tree(tr, hz + 1, rgb(c), rgb(mix(c, k.bot, .22))); }
+    const roundT = (tr, base, cBody, cLight, cDark, cRim) => { const r = Math.max(4, Math.round(tr.h / 3.2)), cy = base - r - 3, sd = Math.sign(seite(tr.x)) || 1; disc(sc, tr.x, cy + 1, r, cDark); disc(sc, tr.x + sd, cy, r - 1, cBody); disc(sc, tr.x + 2 * sd, cy - 2, Math.max(1, r - 3), cLight); disc(sc, tr.x - sd * (r - 2), cy + 1, Math.max(1, r - 3), cBody); if (cRim) for (let a = -2.2; a <= -.6; a += .25) { const ax = Math.round(tr.x + sd * Math.cos(a + (sd < 0 ? Math.PI * .35 : -Math.PI * .35)) * (r - 1)), ay = Math.round(cy + Math.sin(a) * (r - 1)); R(sc, ax, ay, 1, 1, cRim); } R(sc, tr.x, base - 4, 1, 5, cDark); };
+    for (const tr of forestNear) { const c = mix(tr.a ? aut[tr.a - 1] : k.tree, k.bot, .1 + .12 * (1 - n)), cr = kante(c, .5); if (tr.round) roundT(tr, hz + 1, rgb(c), rgb(mix(c, k.bot, .22)), rgb(mix(c, k.top, .25)), cr); else tree(tr, hz + 1, rgb(c), rgb(mix(c, k.bot, .22)), cr); }
     R(sc, 0, hz - 2, W, 3, rgb(k.tree));
     }), 0, 0);
     // Vögel
@@ -895,14 +925,16 @@ const ART = (() => {
   }
 
   // Wasser mit zeilenweiser Spiegelung, Glitzern und Sonnen-/Mondpfad
-  function water(ctx, scene, k, time, sunPos, moonPos) {
+  const WPH = { t: 0, p: 0, q: 0, su: 0 };   // v180: Wellenphase aufsummiert, Sturmstärke geglättet – kein Ruck beim Wetterwechsel
+  function water(ctx, scene, k, time, sunPos, moonPos, sturm) { const dtw = Math.max(0, Math.min(.1, time - (WPH.t || time))); WPH.t = time; WPH.su += ((sturm || 0) - WPH.su) * Math.min(1, dtw * .6); const su = WPH.su; WPH.p += dtw * (.7 + su * 2.6); WPH.q += dtw;   /* bei Sturm unruhiger */
     const wc = k.water;
     R(ctx, 0, WATER, W, H - WATER, rgb(wc));
     ctx.globalAlpha = .75;
-    for (let y = WATER; y < H; y++) { const d = y - WATER, src = WATER - 1 - d; if (src < 0) break; const dx = Math.round(Math.sin(y * 1.3 - time * .7 + Math.sin(y * .23) * 2) * (.6 + d / 90));   /* Fließgewässer: ruhige, gestreckte Spiegelung */ ctx.drawImage(scene, 0, src, W, 1, dx, y, W, 1); }
+    for (let y = WATER; y < H; y++) { const d = y - WATER, src = WATER - 1 - d; if (src < 0) break; const dx = Math.round(Math.sin(y * 1.3 - WPH.p + Math.sin(y * .23) * 2) * (.6 + d / 90) * (1 + WPH.su * 2.2));   /* Fließgewässer: ruhige, gestreckte Spiegelung */ ctx.drawImage(scene, 0, src, W, 1, dx, y, W, 1); }
     ctx.globalAlpha = .38; R(ctx, 0, WATER, W, H - WATER, rgb(wc));
     ctx.globalAlpha = .25; R(ctx, 0, WATER + 28, W, H - WATER - 28, rgb(mix(wc, hx('#000820'), .5)));
     const spc = rgb(mix(k.bot, hx('#ffffff'), .6));
+    if (su > .05) { const sch = rgb(mix(k.bot, hx('#ffffff'), .45)), dk = rgb(mix(wc, hx('#000814'), .35)); for (let i = 0; i < 34; i++) { const y = WATER + 2 + (i * 5) % (H - WATER - 3), x = ((i * 47 + WPH.q * (14 + (y - WATER) * .3) * (i % 2 ? 1 : .8)) % (W + 20)) - 10, ph = Math.sin(time * 3 + i * 1.9); ctx.globalAlpha = su * .5; R(ctx, x, y + 1, 5 + (i % 3) * 2, 1, dk); if (ph > .3) { ctx.globalAlpha = su * (ph - .3) * .9; R(ctx, x + 1, y, 2 + (i % 2), 1, sch); } } ctx.globalAlpha = 1; }   /* Wellenkämme mit Schaum, dunkle Wellentäler */
     for (const s of sparkles) { const a = Math.sin(time * 1.3 + s.p) * .5; if (a > 0) { ctx.globalAlpha = a; R(ctx, ((s.x + time * (2.6 + (s.y - WATER) * .08)) % (W + 10)) - 5, s.y, s.l, 1, spc); } }
     for (let i = 0; i < 14; i++) { const y = WATER + 4 + (i * 7) % (H - WATER - 6), sp = 3.3 + (y - WATER) * .1, x = ((i * 53 + time * sp) % (W + 40)) - 20; ctx.globalAlpha = .16; R(ctx, x, y, 9 + (i % 3) * 4, 1, spc); ctx.globalAlpha = .08; R(ctx, x - 6, y, 5, 1, spc); }   // Strömung nach rechts
     const gp = sunPos || moonPos;
@@ -912,11 +944,12 @@ const ART = (() => {
 
   // Rauch / Funken
   const parts = [];
-  function puff(x, y, kind) { const fall = kind === 'spark' || kind === 'drop' || kind === 'chip'; parts.push({ x, y, vx: (Math.random() - .5) * (kind === 'drop' ? 8 : 2), vy: fall ? -8 - Math.random() * 6 : -4 - Math.random() * 2, life: fall ? .5 : 3 + Math.random() * 2, max: 4, sz: fall ? 1 : 2 + (Math.random() < .3 ? 1 : 0), kind, c: kind === 'spark' ? (Math.random() < .5 ? '#ffd56a' : '#fff3c0') : kind === 'drop' ? '#c2e2e6' : kind === 'chip' ? (Math.random() < .5 ? '#d8d2cc' : '#a6abb1') : null }); }
+  const RAUCH = { vx: 0, auf: 1, leben: 1, gross: 0, flach: 0, zerr: 0 };   /* v180: Rauch je nach Wetter (setzt der Werkshof jedes Bild) */
+  function puff(x, y, kind) { const fall = kind === 'spark' || kind === 'drop' || kind === 'chip', sm = kind === 'smoke' ? RAUCH : null; parts.push({ x, y, vx: (Math.random() - .5) * (kind === 'drop' ? 8 : 2) + (sm ? sm.vx * (.7 + Math.random() * .6) : 0), vy: fall ? -8 - Math.random() * 6 : (-4 - Math.random() * 2) * (sm ? sm.auf : 1), life: fall ? .5 : (3 + Math.random() * 2) * (sm ? sm.leben : 1), max: 4 * (sm ? sm.leben : 1), sz: fall ? 1 : 2 + (Math.random() < .3 ? 1 : 0) + (sm && Math.random() < sm.gross ? 1 : 0), kind, c: kind === 'spark' ? (Math.random() < .5 ? '#ffd56a' : '#fff3c0') : kind === 'drop' ? '#c2e2e6' : kind === 'chip' ? (Math.random() < .5 ? '#d8d2cc' : '#a6abb1') : null }); }
   /* v158: Dampfstoß (aus den Mecha-Armen) und Staubwölkchen (Mecha-Schritte): weiche Partikel mit eigener Farbe */
   function dampf(x, y, dir) { for (let i = 0; i < 7; i++) parts.push({ x: x + (Math.random() - .5) * 3, y: y + (Math.random() - .5) * 3, vx: dir * (6 + Math.random() * 8) + (Math.random() - .5) * 4, vy: -6 - Math.random() * 7, life: .7 + Math.random() * .6, max: 1.3, sz: Math.random() < .4 ? 3 : 2, kind: 'dampf', soft: .8, c: Math.random() < .5 ? '#fffaf0' : '#e6e1da' }); }
   function staub(x, y, dir) { for (let i = 0; i < 6; i++) parts.push({ x: x + dir * Math.random() * 3, y: y - Math.random() * 2, vx: dir * (5 + Math.random() * 9), vy: -1.5 - Math.random() * 2.5, life: .45 + Math.random() * .35, max: .8, sz: Math.random() < .5 ? 2 : 1, kind: 'staub', soft: .8, c: Math.random() < .5 ? '#d9cbb3' : '#a6abb1' }); }
-  function stepParts(dt) { for (const p of parts) { p.life -= dt; p.x += p.vx * dt + (p.kind === 'smoke' ? Math.sin(p.life * 2) * .1 : 0); p.y += p.vy * dt; if (p.kind === 'spark' || p.kind === 'drop' || p.kind === 'chip') p.vy += 30 * dt; } for (let i = parts.length - 1; i >= 0; i--) if (parts[i].life <= 0) parts.splice(i, 1); }
+  function stepParts(dt) { for (const p of parts) { p.life -= dt; p.x += p.vx * dt + (p.kind === 'smoke' ? Math.sin(p.life * 2) * .1 : 0); p.y += p.vy * dt; if (p.kind === 'smoke') { if (RAUCH.flach) p.vy *= 1 - Math.min(1, dt * 1.6 * RAUCH.flach); if (RAUCH.zerr) { p.vx += (Math.random() - .3) * RAUCH.zerr * dt * 40; p.vy += (Math.random() - .5) * RAUCH.zerr * dt * 20; } } if (p.kind === 'spark' || p.kind === 'drop' || p.kind === 'chip') p.vy += 30 * dt; } for (let i = parts.length - 1; i >= 0; i--) if (parts[i].life <= 0) parts.splice(i, 1); }
 
   /* KATZE-KERN v157: Katzenroboter, mit pxl entworfen (tools/katze/katze.px.js) und hier 1:1 nachgebaut.
      Posen als Skelett (Hüfte, Brust, Kopf, Pfoten, Schwanzkurve), gezeichnet in Schlüssel-Zeilen mit Umriss g.
@@ -1100,5 +1133,5 @@ const ART = (() => {
       r += b; const m = col(a).map((v, i) => (v + col(b)[i]) / 2); let best = a, bd = 1e9; for (const c of chars) { const q = d2(col(c), m); if (q < bd && d2(col(c), col(a)) <= 9000) { bd = q; best = c; } } o += best; }
       R.push(r); O.push(o); }
     v = { r: buildSprite(R), o: buildSprite(O) }; LVAR.set(s, v); return v; }
-  return { dampf, staub, selten, mechaKlang, lichtVar, occMask, nebel, nebelHimmel, cachedLayer, kq, mechaU, mechaUi, MEXT, _loseAll: () => SPRITES.forEach(sp => { sp.c.getContext('2d').clearRect(0, 0, sp.c.width, sp.c.height); sp.f.getContext('2d').clearRect(0, 0, sp.f.width, sp.f.height); }), canvasLost, restoreAll, onRestore, PAINT, paintPal, OCC, glowPass, flame, wetter, wetterJetzt, wetK, wxHash, wetterHimmel, regen, CALM, EMBLEM, robocat, catStep, gardenX, POND, relight, tn, sBox, sCylV, sBall, PROM_X, RCY, BAY, UP, PATH_END, onPath, pathDip, PROM, FORKX, HILL0, HILL1, STAIR0, VERGE, W, H, G, ROAD, WATER, PAL, R, mk, mix, hx, rgb, rng, buildSprite, blit, BUILD, SPR, skyAt, tint, glow, backdrop, ground, water, hillH, flies, parts, puff, stepParts, Grid, fill, brickWall, corrugated, windowAt, door, sh, RAMP };
+  return { fetzen, rng, RAUCH, WXD, dampf, staub, selten, mechaKlang, lichtVar, occMask, nebel, nebelHimmel, cachedLayer, kq, mechaU, mechaUi, MEXT, _loseAll: () => SPRITES.forEach(sp => { sp.c.getContext('2d').clearRect(0, 0, sp.c.width, sp.c.height); sp.f.getContext('2d').clearRect(0, 0, sp.f.width, sp.f.height); }), canvasLost, restoreAll, onRestore, PAINT, paintPal, OCC, glowPass, flame, wetter, wetterJetzt, wetK, wxHash, wetterHimmel, regen, CALM, EMBLEM, robocat, catStep, gardenX, POND, relight, tn, sBox, sCylV, sBall, PROM_X, RCY, BAY, UP, PATH_END, onPath, pathDip, PROM, FORKX, HILL0, HILL1, STAIR0, VERGE, W, H, G, ROAD, WATER, PAL, R, mk, mix, hx, rgb, rng, buildSprite, blit, BUILD, SPR, skyAt, tint, glow, backdrop, ground, water, hillH, flies, parts, puff, stepParts, Grid, fill, brickWall, corrugated, windowAt, door, sh, RAMP };
 })();
