@@ -1063,6 +1063,17 @@ function fingerLesen_() {
 function mebis_(action, req) {
   const props = PropertiesService.getScriptProperties(), hex = v => /^[0-9a-f]{32}$/.test(String(v || ''));
   if (action === 'mebisInfo') return { ok: true, pruef: props.getProperty('MEBIS_PRUEF') || '', liste: fingerLesen_() };
+  if (action === 'mebisPin' || action === 'mebisSchluesselNeu') {   // v181: Sicherheitsabfrage mit der Leitstand-PIN (Schlüsselwort anzeigen / neu festlegen)
+    const cache = CacheService.getScriptCache(), fk = 'pinFehl', fehl = Number(cache.get(fk) || 0);
+    if (fehl >= 5) return { ok: false, error: 'Zu viele falsche Versuche. Bitte in 15 Minuten erneut versuchen.' };
+    const soll = props.getProperty('LEITSTAND_PIN') || props.getProperty('DEMO_PIN') || '';
+    if (!soll || String(req.pin2 || '') !== soll) { cache.put(fk, String(fehl + 1), 900); return { ok: false, error: 'Die PIN stimmt nicht.' }; }
+    cache.remove(fk);
+    if (action === 'mebisPin') return { ok: true };
+    if (req.bestaetigt !== 'NEU') return { ok: false, error: 'Bitte zur Bestätigung NEU eintippen.' };
+    props.deleteProperty('MEBIS_PRUEF');   // alte Zuordnung gilt nicht mehr; Fortschritt, XP und Haken hängen am Gamertag und bleiben
+    return { ok: true };
+  }
   if (action === 'mebisKlassen') {
     const liste = Array.isArray(req.liste) ? req.liste : [];
     if (!hex(req.pruef) || !liste.length || liste.length > 400 || !liste.every(e => hex(e.f) && e.t && String(e.t).length <= 30)) return { ok: false, error: 'Die Klassenliste ist unvollständig.' };

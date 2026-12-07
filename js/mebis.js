@@ -278,12 +278,36 @@ const MEBIS = (() => {
       const r = await api({ action: 'mebisSetzeViele', liste }); if (!r || !r.ok) return meldung('Nicht gespeichert', esc((r && r.error) || 'Keine Verbindung.'));
       if (nachImport) nachImport(r); schliessen(); };
   }
+
+  /* v181: Schlüsselwort anzeigen (nur auf einem Gerät, das es kennt) und im Notfall neu festlegen – beides mit Leitstand-PIN */
+  const pinFeld = '<input class="lminput" type="password" inputmode="numeric" id="sPin" placeholder="Leitstand-PIN" autocomplete="off"><p class="lmfehl" id="sF"></p>';
+  async function schluesselAnzeigen() {
+    const w = wortGemerkt();
+    if (!w) return meldung('Schlüsselwort', 'Dieses Gerät kennt das Schlüsselwort nicht. Schau auf dem Gerät nach, auf dem du zuletzt Klassen oder einen Mebis-Bericht eingelesen hast – oder lege im Notfall ein neues fest (Menü → Schlüsselwort neu festlegen).');
+    const d = dialog(`<h3>Schlüsselwort anzeigen</h3><p>Zur Sicherheit bitte die Leitstand-PIN eingeben.</p>${pinFeld}<div class="lmbtns"><button class="lmbtn" data-zu>Abbrechen</button><button class="lmbtn gold" id="sOk">Anzeigen</button></div>`);
+    d.querySelector('#sOk').onclick = async () => { const f = d.querySelector('#sF'); f.textContent = '';
+      const r = await api({ action: 'mebisPin', pin2: d.querySelector('#sPin').value.trim() }); if (!r || !r.ok) { f.textContent = (r && r.error) || 'Keine Verbindung.'; return; }
+      dialog(`<h3>Dein Schlüsselwort</h3><p class="lrwort">${esc(w)}</p><p class="lrklein">Gib es auf dem anderen Gerät beim ersten Einlesen ein. Es wird nirgends hochgeladen.</p><div class="lmbtns"><button class="lmbtn gold" data-zu>Schließen</button></div>`); };
+  }
+  async function schluesselNeu() {
+    const d = dialog(`<h3>Schlüsselwort neu festlegen</h3>
+      <p>Nur für den Notfall, wenn das alte Schlüsselwort auf keinem Gerät mehr bekannt ist.</p>
+      <p><b>Was passiert:</b> Die bisherige Zuordnung von Namen zu Gamertags gilt nicht mehr. Fortschritt, XP, Haken und Badges bleiben erhalten – sie hängen am Gamertag. Danach legst du ein neues Schlüsselwort fest und liest <b>alle Klassenlisten einmal neu</b> ein; erst dann klappt der Mebis-Bericht wieder.</p>
+      ${pinFeld}<input class="lminput" id="sNeu" placeholder="Zur Bestätigung NEU eintippen" autocomplete="off" autocapitalize="characters">
+      <div class="lmbtns"><button class="lmbtn" data-zu>Abbrechen</button><button class="lmbtn gold" id="sOk">Neu festlegen</button></div>`);
+    d.querySelector('#sOk').onclick = async () => { const f = d.querySelector('#sF'); f.textContent = '';
+      const best = d.querySelector('#sNeu').value.trim().toUpperCase(); if (best !== 'NEU') { f.textContent = 'Bitte zur Bestätigung NEU eintippen.'; return; }
+      const r = await api({ action: 'mebisSchluesselNeu', pin2: d.querySelector('#sPin').value.trim(), bestaetigt: 'NEU' }); if (!r || !r.ok) { f.textContent = (r && r.error) || 'Keine Verbindung.'; return; }
+      try { localStorage.removeItem(KEY); } catch (e) {}
+      const d2 = dialog(`<h3>Zurückgesetzt</h3><p>Lies jetzt die Klassenlisten neu ein. Dabei legst du das neue Schlüsselwort fest.</p><div class="lmbtns"><button class="lmbtn" data-zu>Später</button><button class="lmbtn gold" id="sKl">Klassen einlesen</button></div>`);
+      d2.querySelector('#sKl').onclick = () => klassenEinlesen().catch(err => meldung('Fehler', esc(err.message || err))); };
+  }
   function menue(knopf) {
     const offen = document.querySelector('.lmenue'); if (offen) { offen.remove(); return; }
     const m = document.createElement('div'); m.className = 'lmenue'; m.setAttribute('role', 'menu');
-    m.innerHTML = `<button role="menuitem" data-m="export">Mebis-Berichte (CSV) einlesen</button><button role="menuitem" data-m="klassen">Klassen einlesen</button><button role="menuitem" data-m="klasse">Klasse bearbeiten</button><button role="menuitem" data-m="regeln">Spielregeln</button><button role="menuitem" data-m="xp">XP-Berechnung</button>`;
+    m.innerHTML = `<button role="menuitem" data-m="export">Mebis-Berichte (CSV) einlesen</button><button role="menuitem" data-m="klassen">Klassen einlesen</button><button role="menuitem" data-m="klasse">Klasse bearbeiten</button><button role="menuitem" data-m="regeln">Spielregeln</button><button role="menuitem" data-m="xp">XP-Berechnung</button><button role="menuitem" data-m="wort">Schlüsselwort anzeigen</button><button role="menuitem" data-m="wortneu">Schlüsselwort neu festlegen</button>`;
     const r = knopf.getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px'; m.style.right = Math.max(6, innerWidth - r.right) + 'px';
-    m.onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; m.remove(); ({ export: exportEinlesen, klassen: klassenEinlesen, regeln: async () => spielregeln(), klasse: async () => klasseBearbeiten(window.LEIT_DATEN && window.LEIT_DATEN(), window.LEIT_KLASSE && window.LEIT_KLASSE()), xp: xpBerechnung })[b.dataset.m]().catch(err => meldung('Fehler', esc(err.message || err))); };
+    m.onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; m.remove(); ({ export: exportEinlesen, klassen: klassenEinlesen, regeln: async () => spielregeln(), klasse: async () => klasseBearbeiten(window.LEIT_DATEN && window.LEIT_DATEN(), window.LEIT_KLASSE && window.LEIT_KLASSE()), xp: xpBerechnung, wort: schluesselAnzeigen, wortneu: schluesselNeu })[b.dataset.m]().catch(err => meldung('Fehler', esc(err.message || err))); };
     document.body.appendChild(m); setTimeout(() => document.addEventListener('pointerdown', function weg(e) { if (!m.contains(e.target) && e.target !== knopf && !knopf.contains(e.target)) { m.remove(); document.removeEventListener('pointerdown', weg); } }), 0);
   }
   function an(root, apiFn, nachher) { wurzel = root; api = apiFn; nachImport = nachher; }
