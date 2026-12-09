@@ -219,6 +219,7 @@ function doPost(e) {
   try {
     const who = anmelden_(req.tag, req.pin);
     if (!who.ok) return json_(who);
+    try { sicherungWoechentlich_(); } catch (err) { console.warn('Sicherung', err); }   // v183: einmal pro Woche, Fehler stören das Spiel nicht
     const action = req.action || 'login';
     if (who.user.lehrer && /^mebis/.test(action)) return json_(mebis_(action, req));   // v170: Mebis-Export und Klassen aus dem Leitstand einlesen
     if (who.user.lehrer) return json_(leitstand_(snapshot_()));   // Leitstand: nur lesen, kein Spielstand
@@ -609,6 +610,28 @@ function migriere_(state, ctx) {
   if (state.created) neu.created = state.created;
   neu.gears = neu.claimed.reduce((s, n) => { const q = ctx.quests.find(x => x.n === n); return s + (q ? Math.round(q.xp * REGELN.gearsPerXp) : 0); }, 0);
   return neu;
+}
+
+// v183: Wöchentliche Sicherung – die erste Anfrage einer neuen Woche legt versteckte Kopien der wichtigen Blätter an
+// („Archiv 2026-W50 Spielstaende“ usw.). Es bleiben die letzten 4 Wochen. Wiederherstellen: Blatt einblenden, Inhalt zurückkopieren.
+const ARCHIV_BLAETTER = ['Spielstaende', 'Fortschritt', 'Zugang', 'Mebis-Zuordnung'], ARCHIV_WOCHEN = 4;
+function wocheJetzt_(d) { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), tag = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - tag); const j = t.getUTCFullYear(), w = Math.ceil(((t - Date.UTC(j, 0, 1)) / 864e5 + 1) / 7); return j + '-W' + String(w).padStart(2, '0'); }
+function sicherungWoechentlich_(ss, props, jetzt) {
+  ss = ss || SpreadsheetApp.getActive(); props = props || PropertiesService.getScriptProperties();
+  const woche = wocheJetzt_(jetzt || new Date());
+  if (props.getProperty('ARCHIV_WOCHE') === woche) return false;
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(0)) return false;   // läuft schon bei jemand anderem
+  try {
+    if (props.getProperty('ARCHIV_WOCHE') === woche) return false;
+    ARCHIV_BLAETTER.forEach(n => { const sh = ss.getSheetByName(n); if (!sh) return; const name = 'Archiv ' + woche + ' ' + n;
+      const alt = ss.getSheetByName(name); if (alt) ss.deleteSheet(alt);
+      const k = sh.copyTo(ss); k.setName(name); k.hideSheet(); });
+    const wochen = Array.from(new Set(ss.getSheets().map(x => (/^Archiv (\d{4}-W\d{2}) /.exec(x.getName()) || [])[1]).filter(Boolean))).sort();
+    const weg = wochen.slice(0, Math.max(0, wochen.length - ARCHIV_WOCHEN));
+    ss.getSheets().forEach(x => { const m = /^Archiv (\d{4}-W\d{2}) /.exec(x.getName()); if (m && weg.indexOf(m[1]) >= 0) ss.deleteSheet(x); });
+    props.setProperty('ARCHIV_WOCHE', woche);
+    return true;
+  } finally { lock.releaseLock(); }
 }
 
 function standBlatt_() {

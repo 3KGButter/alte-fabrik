@@ -115,6 +115,7 @@
         if (!res.rules && D) res.rules = D.rules;   /* v150: kurze Antwort, Regeln bleiben */
         if (sicht(res) === sicht(D)) { Dsrv = res; D = res; skew = res.now - Date.now(); renderChrome(); }   /* stimmt überein: still übernehmen */
         else apply(res);
+        stand.merken(Object.assign({}, res, { rules: res.rules || (D && D.rules) }));
         continue;
       }
       warte.length = 0;   /* abgelehnt oder keine Verbindung: die folgenden Aktionen bauen darauf auf und entfallen */
@@ -139,6 +140,7 @@
     } catch (e) { console.error(e); return null; }
   }
   async function act(body, quiet) {
+    if (window.__frisch) await window.__frisch;   /* v183: nach dem Sofortstart erst handeln, wenn der aktuelle Stand vom Server da ist */
     if (D && SOFORT[body.action] && typeof aktion_ === 'function') {
       const res = sofort(body);
       if (res) {
@@ -342,7 +344,7 @@
     const html = panelHTML();
     if (!force && html === lastSig) return;
     lastSig = html; swapPanel(html);
-    document.querySelectorAll('.abtn').forEach(b => b.classList.toggle('on', b.dataset.p === mode));
+    document.querySelectorAll('.abtn').forEach(b => b.classList.toggle('on', b.dataset.p === mode || (b.dataset.p === 'badges' && mode === 'rank')));   /* Erfolge leuchtet auch bei der Rangliste */
     // Katalog-Vorschaubilder
     { const wp = document.getElementById('wmpor'); if (wp && typeof WERKMEISTER !== 'undefined') { const B = WERKMEISTER.BUST; wp.width = wp.height = 184;   /* v151: Brustbild von Michael (ChatGPT), 184 px, angezeigt mit 92 px */ const male = () => wp.getContext('2d').drawImage(B, 0, 0); if (B.complete && B.naturalWidth) male(); else B.addEventListener('load', male, { once: true });   /* v150: gezeichnetes Brustbild */ } }
     document.querySelectorAll('[data-prev]').forEach(el => { const s = SCENE.DS[el.dataset.prev] || INNER.DSI[el.dataset.prev]; if (s) { el.width = s.c.width; el.height = s.c.height; el.getContext('2d').drawImage(s.c, 0, 0); if (el.parentNode.classList.contains('catimg')) { const k = Math.max(1, Math.min(3, Math.floor(104 / s.c.height)));   /* Maßstab nur nach der Höhe (unabhängig vom Layout); ist die Karte schmal, wird ein breites Bild (Kran) per CSS eingepasst */   /* möglichst gleicher Maßstab (3), nur sehr große Dinge kleiner: Größen passen zueinander */ el.style.width = s.c.width * k + 'px'; el.style.height = s.c.height * k + 'px'; } } /* ganzzahlig skaliert: gleich große Pixel */ });
@@ -608,8 +610,9 @@
   // ---------- Rangliste: Top 10 der eigenen Klasse + eigener Platz (Lehrkraft: jede Klasse vollständig) ----------
   let RANK = null, rankKl = null;
   function loadRank(kl) { RANK = RANK && !kl ? RANK : null; api({ action: 'rangliste', klasse: kl || rankKl || undefined }).then(r => { if (r && r.ok) { RANK = r; rankKl = r.klasse; } else RANK = { ok: false }; if (mode === 'rank') renderPanel(true); }).catch(() => { RANK = { ok: false }; if (mode === 'rank') renderPanel(true); }); }
+  const erfolgTabs = akt => `<div class="etabs" role="tablist"><button class="etab${akt === 'badges' ? ' on' : ''}" role="tab" aria-selected="${akt === 'badges'}" data-act="erfolg" data-id="badges">Badges</button><button class="etab${akt === 'rank' ? ' on' : ''}" role="tab" aria-selected="${akt === 'rank'}" data-act="erfolg" data-id="rank">Rangliste</button></div>`;   /* v183: Badges und Rangliste unter „Erfolge“ */
   function rankHTML() {
-    let h = `<h2>Rangliste</h2>`;
+    let h = erfolgTabs('rank') + `<h2>Rangliste</h2>`;
     if (!RANK) return h + `<p class="muted">Wird geladen …</p>`;
     if (!RANK.ok) return h + `<p>Die Rangliste ist gerade nicht erreichbar. Versuch es später noch einmal.</p>`;
     const me = (S() && D.user && D.user.tag) || '';
@@ -624,7 +627,7 @@
   }
   function badgesHTML() {
     const list = badgeList(), got = list.filter(b => b.ok).length;
-    return `<h2>Ehrentafel</h2><p>${got} von ${list.length} Badges verdient. Tippe ein Badge an.</p><canvas id="bcv" width="${BADGEROOM.W}" height="${BADGEROOM.H}" aria-label="Ehrentafel mit Badges"></canvas><p class="bcap" id="bcap"></p>`;
+    return erfolgTabs('badges') + `<h2>Ehrentafel</h2><p>${got} von ${list.length} Badges verdient. Tippe ein Badge an.</p><canvas id="bcv" width="${BADGEROOM.W}" height="${BADGEROOM.H}" aria-label="Ehrentafel mit Badges"></canvas><p class="bcap" id="bcap"></p>`;
   }
   function badgeHint(b) { if (b.mecha) return 'den Riesen-Mecha im Kraftwerk fertig bauen'; if (b.hq) return 'alle Hauptquests ' + b.hq.join(', '); if (b.all) return 'alle Quests ' + b.all[0] + '–' + b.all[b.all.length - 1]; if (b.boss) return 'den Boss der 1. Arbeitsprobe besiegen'; if (b.hand) return 'die 2. Arbeitsprobe (CAD) bestehen'; return b.quest ? b.quest.replace(/\\./g, '.').replace(/\\s\*/g, ' ') + ' bestanden' : ''; }   /* v177: Badges ohne quest (Boss, von Hand) */
   function placedHTML(p) { const d = R().catalog[p.item], nm = esc(d ? d.name : p.item); return `<h2>${nm}</h2><p>Wegräumen? Es kommt zurück in den Katalog. Dort kannst du es auch zum halben Preis verkaufen.</p><div class="cat one"><div class="catimg"><canvas data-prev="${p.item}" width="1" height="1"></canvas></div><b>${nm}</b><div class="catbtns"><button class="btn x icon place" data-act="unplace" data-id="${p.m}:${p.slot}:${p.lvl || 0}" aria-label="${nm} wegräumen" title="Wegräumen">${ICO_TAKE}</button></div></div>`; }
@@ -635,7 +638,7 @@
     if (MOCK) h += `<h3>Vorschau-Werkzeuge</h3><div class="btns"><button class="btn" data-act="mock" data-id="mockSkip">12 Stunden vorspulen</button><button class="btn" data-act="mock" data-id="mockBau">Bauarbeiten beenden</button><button class="btn" data-act="mock" data-id="mockRich">+500 Zahnräder</button><button class="btn" data-act="mock" data-id="mockParts">+300 Teile</button><button class="btn" data-act="mock" data-id="mockStamps">+10 Stempel</button><button class="btn" data-act="mock" data-id="mockLok">Klassen-Lok: nächste Stufe</button><button class="btn" data-act="mock" data-id="mockLokTag">Lok-Geschenk wieder voll</button><button class="btn" data-act="mock" data-id="mockReset">Zurücksetzen</button></div><h3>Tageszeit</h3><div class="btns"><button class="btn" data-act="zeit" data-id=".27">Morgen</button><button class="btn" data-act="zeit" data-id=".45">Mittag</button><button class="btn" data-act="zeit" data-id=".76">Abend</button><button class="btn" data-act="zeit" data-id=".93">Nacht</button><button class="btn" data-act="zeit" data-id="echt">normal</button></div><label class="zeitregler">Tageszeit genau: <b id="zeitAnz">${clockText(dayT()).split(' · ')[0]}</b><input type="range" id="zeitRegler" min="0" max="1000" step="1" value="${Math.round(dayT() * 1000)}"></label>
       <p class="small">Wetter:</p><div class="btns">${[['', 'nach Plan'], ['klar', 'klar'], ['regen', 'Regen'], ['gewitter', 'Gewitter'], ['nebel', 'Nebel']].map(([w, n]) => `<button class="btn x ${(window.FORCE_WX || '') === w ? 'main' : ''}" data-act="wetter" data-id="${w}">${n}</button>`).join('')}</div>
       <p class="small">Fortschritt in Mebis:</p><div class="btns">${['frueh', 'mitte', 'weit', 'alles'].map(s => `<button class="btn x" data-act="stand" data-id="${s}">${s}</button>`).join('')}</div>`;
-    const ver = (() => { try { const m = [...document.scripts].map(x => /[?&]v=(\d+)/.exec(x.src)).find(Boolean); return m ? ' · Version ' + m[1] : ''; } catch (e) { return ''; } })();   /* v179: Versionsnummer auch im Spiel */
+    const ver = (() => { try { const m = document.querySelector('meta[name="spiel-version"]'); return m && m.content ? ' · Version ' + m.content : ''; } catch (e) { return ''; } })();   /* v179: Versionsnummer auch im Spiel */
     h += `<p class="small">Die Alte Fabrik${ver} · Fortschritt aus deinem Mebis-Kurs. Die Fabrik zählt nicht für XP oder Noten.</p>`;
     h += `<details class="lizenz"><summary>Lizenzen &amp; Quellen</summary><div class="small">
       <p><b>Geräusche</b> (frei nutzbar): Kenney, kenney.nl (RPG Audio, Impact Sounds, Sci-Fi Sounds, CC0) · „Crickets Ambient Noise“ von Wolfgang_, OpenGameArt (CC0) · „Rocket launch“ von Sanderboah, freesound (CC0) · „Neutral ambient drone“ von xkeril, freesound (CC0) · „firework single“, Pixabay (Pixabay-Lizenz). Weitere Töne entstehen im Spiel selbst.</p>
@@ -655,7 +658,7 @@
   function select(s) { sel = s; mode = null; renderPanel(true); }
   $('views').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
   function showBadges() { if (built('pfoertner') && view !== 'pfoertner') setView('pfoertner'); mode = 'badges'; sel = null; renderPanel(true); }
-  $('bar').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b) return; if (b.dataset.p === 'badges' && mode !== 'badges') return showBadges(); if (b.dataset.p === 'quests' && mode !== 'quests') { if (built('pfoertner') && view !== 'pfoertner') setView('pfoertner'); mode = 'quests'; sel = null; return renderPanel(true); } if (b.dataset.p === 'orders' && mode !== 'orders') { if (built('pfoertner') && view !== 'pfoertner') setView('pfoertner'); mode = 'orders'; sel = null; return renderPanel(true); } if (b.dataset.p === 'rank' && mode !== 'rank') { if (view !== 'hof') setView('hof'); mode = 'rank'; sel = null; loadRank(); return renderPanel(true); } mode = mode === b.dataset.p ? null : b.dataset.p; sel = null; if (mode === 'rank') loadRank(); renderPanel(true); });
+  $('bar').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b) return; if (b.dataset.p === 'badges' && mode !== 'badges' && mode !== 'rank') return showBadges(); if (b.dataset.p === 'badges' && mode === 'rank') { mode = null; return renderPanel(true); } if (b.dataset.p === 'quests' && mode !== 'quests') { if (built('pfoertner') && view !== 'pfoertner') setView('pfoertner'); mode = 'quests'; sel = null; return renderPanel(true); } if (b.dataset.p === 'orders' && mode !== 'orders') { if (built('pfoertner') && view !== 'pfoertner') setView('pfoertner'); mode = 'orders'; sel = null; return renderPanel(true); } if (b.dataset.p === 'rank' && mode !== 'rank') { if (view !== 'hof') setView('hof'); mode = 'rank'; sel = null; loadRank(); return renderPanel(true); } mode = mode === b.dataset.p ? null : b.dataset.p; sel = null; if (mode === 'rank') loadRank(); renderPanel(true); });
   $('panel').addEventListener('change', async e => { const pw = e.target.closest('[data-pw]'); if (pw) { await act({ action: 'power', station: pw.dataset.pw, on: pw.checked }); renderPanel(true); } });
   $('panel').addEventListener('click', async e => {
     if (e.target.id === 'bcv') return badgeClick(e);
@@ -664,6 +667,7 @@
     if (a === 'selb') { if (view !== 'hof') setView('hof'); return select({ kind: 'building', id, hit: id }); }
     if (a === 'sels') { const sd = sDef(id); if (view !== sd.building && built(sd.building)) setView(sd.building); return select({ kind: 'station', id, hit: id }); }
     if (a === 'view') return setView(id);
+    if (a === 'erfolg') { if (id === 'badges') return showBadges(); if (view !== 'hof') setView('hof'); mode = 'rank'; sel = null; loadRank(); return renderPanel(true); }
     if (a === 'badgeroom') return showBadges();
     if (a === 'tutorial') return openTutorial();
     if (a === 'mode') { mode = id; sel = null; return renderPanel(true); }
@@ -688,10 +692,10 @@
     if (a === 'unplace') { const [m, x, y] = id.split(':').map(Number); const r = await act({ action: 'unplace', m, x, y: y || 0 }); if (r.ok) { sel = null; renderPanel(true); } return; }
     if (a === 'refresh') { await act({ action: 'login' }, true); return toast('Aktualisiert.'); }
     if (a === 'theme') { const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); const nx = cur === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = nx; store.set('altefabrik_theme', nx); return; }
-    if (a === 'logout') { store.del('altefabrik_cred'); location.reload(); return; }
+    if (a === 'logout') { store.del('altefabrik_cred'); store.del('altefabrik_stand'); location.reload(); return; }
     if (a === 'mock') { await act({ action: id }); return renderPanel(true); }
     if (a === 'zeit') { const p = (window.DAY_MINUTES || 10) * 60000, roh = ((now() % p) / p + .35) % 1; window.FORCE_T = undefined; window.T_OFF = id === 'echt' ? 0 : ((Number(id) - roh) % 1 + 1) % 1; return toast(id === 'echt' ? 'Tageszeit läuft wieder normal.' : 'Sprung zu ' + clockText(dayT()).split(' · ')[0] + '.'); }   /* v168: nur Vorschau */
-    if (a === 'lokGeschenk') { const r = await act({ action: 'lokGeschenk' }); if (r && r.ok) { toast(r.msg); popAt('lok', 'gears'); } return renderPanel(true); }
+    if (a === 'lokGeschenk') { const r = await act({ action: 'lokGeschenk' }); if (r && r.ok) { toast(r.msg); const h = SCENE.HIT.lok || { x: 347, y: 100, w: 36, h: 40 }, ks = Object.keys(r.got || { gears: 1 }); ks.forEach((k, j) => { for (let i = 0; i < 3; i++) setTimeout(() => pops.push({ k, x: h.x + 6 + (j + .5) * (h.w - 12) / ks.length + (Math.random() - .5) * 6, y: h.y + 4, age: 0 }), (j * 3 + i) * 110); }); }   /* v182: die Teile aus dem Paket fliegen als Symbole heraus (wie beim Lastwagen) */ return renderPanel(true); }
     if (a === 'stand') { await act({ action: 'mockStand', stand: id }); return renderPanel(true); }
     if (a === 'wetter') { if (id) window.FORCE_WX = id; else delete window.FORCE_WX; return renderPanel(true); }
   });
@@ -706,8 +710,9 @@
     if (r.ok) { for (let i = 0; i < Math.min(6, open.length); i++) setTimeout(() => { const h = SCENE.HIT.truck || { x: 40, y: ART.ROAD - 12, w: 30 }; pops.push({ k: 'gears', x: h.x + Math.random() * h.w, y: h.y, age: 0 }); }, i * 120); sel = null; renderPanel(true); }
   }
   function popAt(id, k) {
+    const kiste = view !== 'hof' && INNER.HIT['crate_' + id];   /* v182: das Teil erscheint dort, wo die Kiste war, und schwebt von da nach oben */
     const h = (view === 'hof' ? SCENE.HIT : INNER.HIT)[id] || (view === 'hof' ? SCENE.HIT[sDef(id) ? sDef(id).building : id] : null);
-    const x = h ? h.x + h.w / 2 : W / 2, y = h ? h.y : H / 2;
+    const nr = pops.filter(p => p.age < .05).length, x = kiste ? kiste.x + kiste.w / 2 + nr * 9 - (nr ? 4 : 0) : h ? h.x + h.w / 2 : W / 2, y = kiste ? kiste.y + kiste.h / 2 - 7 : h ? h.y : H / 2;
     pops.push({ k, x, y, age: 0 });
   }
   function startPlace(item) {
@@ -794,7 +799,7 @@
     { ic: ['book', 'gears'], t: 'Quests bringen Kisten', p: 'Hast du eine Quest erledigt, rollt der Lieferwagen ans Tor und bringt eine Kiste für dich. Tippe auf den Wagen: In jeder Kiste stecken Zahnräder. Für je 10 XP gibt es 1 Zahnrad.' },
     { ic: ['plans', 'gears'], t: 'Reparieren', p: 'Für jeden offenen Bereich bekommst du einen Bauplan. Mit Bauplan und Zahnrädern reparierst du ein Gebäude. Dein erstes Ziel ist das Pförtnerhaus gleich hinter dem Tor.' },
     { ic: ['blech', 'power'], t: 'Maschinen arbeiten für dich', p: 'In den Gebäuden setzt du Maschinen wieder instand. Sie stellen Werkstücke her, auch wenn du gerade nicht da bist. Schau ab und zu vorbei und hol die produzierten Teile ab. Beachte, dass jede Maschine Strom benötigt!' },
-    { ic: ['clip', 'cart', 'medal'], t: 'Aufträge, Katalog, Ehrentafel', p: 'Mit deinen Werkstücken kannst du die Wochenaufträge erfüllen und Dekoration für deine Fabrik kaufen. Deine Badges aus dem Questbuch hängen an der Ehrentafel im Pförtnerhaus.' },
+    { ic: ['clip', 'cart', 'medal'], t: 'Aufträge, Katalog, Ehrentafel', p: 'Mit deinen Werkstücken kannst du die Wochenaufträge erfüllen und Dekoration für deine Fabrik kaufen. Deine Badges hängen an der Ehrentafel im Pförtnerhaus. Unter „Erfolge“ (Medaille) findest du Badges und die Rangliste deiner Klasse.' },
     { ic: ['book', 'rank'], t: 'Schritt für Schritt', p: 'Schaffst du alle Hauptquests eines Meilensteins (MS), öffnet sich der nächste Bereich. Ganz rechts versperrt der Kraft-Golem das Kraftwerk. Du besiegst ihn mit der 1. Arbeitsprobe. Viel Spaß beim Wiederaufbau!' }
   ];
   let tutI = 0, tutMax = 0, badgeSel = -1;
@@ -865,6 +870,11 @@
   function zettelWeg() { const el = $('besuch'); clearTimeout(zTimer); if (el.hidden) return; el.classList.remove('show'); zTimer = setTimeout(() => { el.hidden = true; }, 600); }
   $('besuch').addEventListener('click', zettelWeg);
 
+  const stand = {   /* v183: letzte Serverantwort auf dem Gerät (nur eigener Spielstand, keine Namen) */
+    merken(r) { try { if (r && r.ok && r.state && cred) store.set('altefabrik_stand', JSON.stringify({ tag: cred.tag, skew: (r.now || Date.now()) - Date.now(), r })); } catch (e) {} },
+    lesen(tag) { try { const x = JSON.parse(store.get('altefabrik_stand') || 'null'); return x && x.tag === tag && x.r && x.r.state ? x : null; } catch (e) { return null; } } };
+  let zuletztGeholt = Date.now();
+  document.addEventListener('visibilitychange', () => { if (document.hidden || !D || MOCK || Date.now() - zuletztGeholt < 60000) return; zuletztGeholt = Date.now(); holen().then(r => { if (r && r.ok) { apply(r); stand.merken(r); } }).catch(() => {}); });   /* zurück im Tab: einmal frisch holen statt im Hintergrund ständig */
   async function doLogin(tag, pin, remember) {
     cred = { tag, pin };
     $('loginError').textContent = ''; $('btnLogin').disabled = true;
@@ -878,7 +888,7 @@
         LEITSTAND.start(r.leitstand, () => api({ action: 'leitstand' }).then(x => { if (remember && x && x.ok && x.leitstand) store.set('altefabrik_leit', JSON.stringify({ tag, d: x.leitstand })); return x; }), () => { store.set('altefabrik_cred', ''); store.set('altefabrik_leit', ''); location.reload(); });
         return true;
       }
-      apply(r);
+      apply(r); if (remember) stand.merken(r);
       $('login').classList.add('hidden'); $('app').classList.remove('hidden');
       setTimeout(() => { try { void INNER.HIT; } catch (e) {} }, 1200);   /* v161: Innenräume im Leerlauf vorbauen, damit der erste Hallenbesuch flüssig ist */
       setTimeout(besuchZettel, 600);   /* Zettel unter der Symbolleiste: was seit dem letzten Besuch dazukam (ersetzt die Lieferwagen-Meldung) */
@@ -891,11 +901,11 @@
   let bauHolt = false;   /* Bauzeit: Restzeit im Panel aktuell halten; ist ein Bau fertig, neuen Stand holen und melden */
   setInterval(() => { if (!D || !S().bau) return; const ids = Object.keys(S().bau); if ((sel && sel.kind === 'building' && ids.includes(sel.id)) || ids.includes(view)) renderPanel(); if (bauHolt || !ids.some(id => S().bau[id] <= now())) return;
     bauHolt = true; holen().then(r => { bauHolt = false; if (!r || !r.ok) return; const fertig = ids.filter(id => r.state.b[id]); apply(r); fertig.forEach(id => { toast(bDef(id).name + ' ist fertig renoviert!'); SFX.play('unlock'); }); }).catch(() => { bauHolt = false; }); }, 5000);
-  setInterval(() => { if (D && !document.hidden && !MOCK) holen().then(r => { if (r && r.ok) apply(r); }).catch(() => {}); }, 5 * 60000);
+  setInterval(() => { if (D && !document.hidden && !MOCK) { zuletztGeholt = Date.now(); holen().then(r => { if (r && r.ok) { apply(r); stand.merken(r); } }).catch(() => {}); } }, 5 * 60000);
 
   (async function init() {
     const th = store.get('altefabrik_theme'); if (th) document.documentElement.dataset.theme = th;
-    [['quests', 'book'], ['factory', 'gears'], ['orders', 'clip'], ['catalog', 'cart'], ['badges', 'medal'], ['rank', 'rank'], ['menu', 'menu']].forEach(([a, k]) => { $('ico_' + a).src = IC['nav_' + k] || IC[k]; });
+    [['quests', 'book'], ['factory', 'gears'], ['orders', 'clip'], ['catalog', 'cart'], ['badges', 'medal'], ['menu', 'menu']].forEach(([a, k]) => { if (!$('ico_' + a)) return; $('ico_' + a).src = IC['nav_' + k] || IC[k]; });
   /* Leistensymbole so grob wie die Spielgrafik: 21 Symbolpixel x Pixelgröße des Werkshofs */
   (() => { const st = $('stage'); if (!st || !window.ResizeObserver) return; const fit = () => { const k = st.clientWidth / W; if (k > 0) document.documentElement.style.setProperty('--icpx', Math.round(Math.max(30, Math.min(56, 21 * k))) + 'px'); document.documentElement.style.setProperty('--respx', Math.round(Math.max(24, Math.min(40, 14 * k))) + 'px'); }; new ResizeObserver(fit).observe(st); fit(); })()   /* detaillierte Leistensymbole */;
     try { if (document.fonts) await Promise.race([document.fonts.load('16px "Pixelify Sans"'), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
@@ -909,6 +919,11 @@
       if (lc && lc.tag === saved.tag && lc.d) { cred = { tag: saved.tag, pin: saved.pin }; $('app').classList.add('hidden'); ladeWeg();
         LEITSTAND.start(lc.d, () => api({ action: 'leitstand' }).then(r => { if (r && r.ok && r.leitstand) store.set('altefabrik_leit', JSON.stringify({ tag: saved.tag, d: r.leitstand })); return r; }), () => { store.set('altefabrik_cred', ''); store.set('altefabrik_leit', ''); location.reload(); }, true);
         return; }
+      const alt = stand.lesen(saved.tag);   /* v183: Sofortstart – den zuletzt gespeicherten Stand gleich zeigen, im Hintergrund mit Google abgleichen */
+      if (alt && !MOCK) { cred = { tag: saved.tag, pin: saved.pin }; const k = Object.assign({}, alt.r, { now: Date.now() + (alt.skew || 0) }); apply(k);
+        $('login').classList.add('hidden'); $('app').classList.remove('hidden'); ladeWeg(); syncZeigen(true);
+        window.__frisch = api({ action: 'login' }).then(r => { if (r && r.ok && r.state && !r.leitstand) { apply(r); stand.merken(r); } else if (r && !r.ok) { store.del('altefabrik_cred'); location.reload(); } }).catch(() => {}).finally(() => { window.__frisch = null; syncZeigen(false); });
+        setTimeout(besuchZettel, 1500); return; }
       $('loadingText').textContent = 'Anmelden …';
       const ok = await doLogin(saved.tag, saved.pin, true); ladeWeg(); if (ok) return; }
     ladeWeg();

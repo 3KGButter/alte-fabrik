@@ -297,7 +297,7 @@ const SCENE = (() => {
   }
   // Verschiebungsplan für diesen Baum und diesen Moment: Liste [vonIndex, nachIndex] + Rascheln (+1/-1 Farbstufe)
   function windPlan(P, xw) {
-    const t = WIND.t / 4, wf = Math.max(.6, WIND.a / .55 * .8), stark = wf > 1.2, g = .5 + .5 * Math.sin(2 * Math.PI * (2 * t - xw / 160)), w = P.w;
+    const off = ((xw * .6180339) % 1 + 1) % 1, t = WIND.t / 4 + off * .37, wf = Math.max(.6, WIND.a / .55 * .8), stark = wf > 1.2, g = .5 + .5 * Math.sin(2 * Math.PI * (2 * t - xw / 160)), w = P.w;   /* v183: jeder Baum/Busch mit eigener Phase, sonst wackeln gleiche Büsche im Gleichtakt */
     const zug = [], hoehe = Math.max(1, P.bot - P.top);
     const kdx = new Int8Array(P.klumpen.length);
     if (P.kind === 'laub') for (const k of [...P.klumpen].sort((a, b) => a.oben - b.oben)) {
@@ -312,7 +312,7 @@ const SCENE = (() => {
       const rand = d > 0 ? xs.slice(-2).reverse() : xs.slice(0, 2); for (const x of rand) if (x + d >= 0 && x + d < w) zug.push(y * w + x, y * w + x + d, 1);
       const ab = d > 0 ? xs[0] : xs[xs.length - 1]; zug.push(ab + d >= 0 && ab + d < w ? y * w + ab + d : -1, y * w + ab, 2);
     });
-    return { zug, t, g, wf, stark, kdx };
+    return { zug, t, g, wf, stark, kdx, off };
   }
   function windZeichnen(g, s, P, plan, x, y, rascheln) {
     let d = WDATA.get(s.c); if (!d) { d = s.c.getContext('2d').getImageData(0, 0, P.w, P.h).data; WDATA.set(s.c, d); } const o = new Uint8ClampedArray(d), Z = plan.zug;   /* Pixel einmal lesen, dann aus dem Speicher */
@@ -325,7 +325,7 @@ const SCENE = (() => {
     if (rascheln) { const sh = .93 - .22 * plan.g * plan.wf, sd = -.96 + .12 * plan.g * plan.wf, F = P.farben;
       for (let i = 0; i < P.w * P.h; i++) { if (!P.blatt[i]) continue; const q = i * 4, x = i % P.w;
         let c = -1; for (let j = 0; j < F.length; j++) if (F[j][0] === o[q] && F[j][1] === o[q + 1] && F[j][2] === o[q + 2]) { c = j; break; } if (c < 0) continue;
-        const v = Math.sin(2 * Math.PI * (P.zm[i] * (plan.stark ? 2 : 1) * plan.t + P.zph[i]) + x * .5);
+        const v = Math.sin(2 * Math.PI * (P.zm[i] * (plan.stark ? 2 : 1) * plan.t + P.zph[i] + plan.off * 3.1) + x * .5);
         const n2 = v > sh && c + 1 < F.length ? c + 1 : v < sd && c > 0 ? c - 1 : c; if (n2 !== c) { o[q] = F[n2][0]; o[q + 1] = F[n2][1]; o[q + 2] = F[n2][2]; } } }
     const cv = P.cv; if (cv.width !== P.w) { cv.width = P.w; cv.height = P.h; } const cg = cv.getContext('2d'); cg.putImageData(new ImageData(o, P.w, P.h), 0, 0); g.drawImage(cv, x, y);
   }
@@ -557,14 +557,15 @@ const SCENE = (() => {
     if (window.LOKBILD) { const LB = window.LOKBILD, gy = 135, lok = st.lok, fertig = !!(lok && lok.stufe >= 5);
       if (!LOKIMG) { LOKIMG = { k: new Image(), h: new Image() }; LOKIMG.k.src = LB.klein.url; LOKIMG.h.src = LB.halt.url; }
       HIT.lok = { x: 347, y: gy - 26, w: 36, h: 30 };   // ganzer Haltepunkt bis übers Dach
-      if (st.lokGeschenk) { HIT.lok = { x: 347, y: gy - 36, w: 36, h: 40 };   /* v168: Tagesgeschenk der fertigen Lok schwebt über dem Dach, bis es abgeholt ist */
-        add(gy + .1, () => { const bx = 366, by = gy - 33 + Math.round(Math.sin(time * 2.2)), gl = .5 + .5 * Math.sin(time * 3.1);
+      if (st.lokGeschenk) { HIT.lok = { x: 347, y: gy - 40, w: 36, h: 44 };   /* v168: Tagesgeschenk der fertigen Lok schwebt über dem Dach, bis es abgeholt ist; v182: höher */
+        const bob = Math.sin(time * 2.2);
+        add(gy + .1, () => { const bx = 366, by = gy - 37 + Math.round(bob), gl = .5 + .5 * Math.sin(time * 3.1);
           R(lc, bx - 1, by - 1, 10, 9, 'rgba(255,220,140,' + (.12 + .1 * gl).toFixed(2) + ')');
           R(lc, bx, by + 2, 8, 5, '#8b6033'); R(lc, bx, by + 1, 8, 1, '#be9255'); R(lc, bx, by + 6, 8, 1, '#5d2e24'); R(lc, bx + 7, by + 2, 1, 4, '#5d2e24');   // Paket
           R(lc, bx + 3, by + 1, 2, 6, '#e5bf80'); R(lc, bx, by + 3, 8, 1, '#e5bf80'); R(lc, bx + 4, by + 1, 1, 6, '#daac66');                                 // goldene Schleife
           R(lc, bx + 1, by - 1, 2, 2, '#e5bf80'); R(lc, bx + 5, by - 1, 2, 2, '#e5bf80'); R(lc, bx + 3, by, 2, 1, '#f2dda9');
           if (gl > .85) { R(lc, bx + 9, by - 2, 1, 1, '#fff5d6'); R(lc, bx - 2, by + 4, 1, 1, '#fff5d6'); }   // Funkeln
-        }); L.push({ x: 368, y: gy - 31, w: 4, h: 3, c: '#ffd56a', a: .35 }); }   // unterer Teil (Bahnsteig, Gleis); oben liegt die Bestenliste-Tafel
+        }); }   /* v182: das feste gelbe Lichtviereck vor dem Paket entfernt – der Schein ums Paket schwebt mit */   // unterer Teil (Bahnsteig, Gleis); oben liegt die Bestenliste-Tafel
       add(gy, () => { const I = LOKIMG, K = LB.klein;
         if (I.h.complete) lc.drawImage(I.h, 352, gy - 24);
         R(lc, 349, gy, 35, 1, '#a8b4bc'); R(lc, 349, gy + 1, 35, 1, '#332f3e'); for (let x = 349; x < 384; x += 4) R(lc, x, gy + 2, 2, 1, '#5d2e24');   // Gleis

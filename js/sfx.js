@@ -28,7 +28,7 @@ const SFX = (() => {
   // ---------- Aufnahmen (CC0/CC BY, siehe sounds/QUELLEN.md): werden beim ersten Tippen dekodiert; bis dahin bzw. falls etwas fehlt, klingen die erzeugten Töne ----------
   const BUF = {}, DEC = {};
   /* v142: Die Aufnahmen (sounds-data.js, gut 1 MB) kommen erst nach dem Start nach, damit die Fabrik schneller da ist. Bis dahin klingen die erzeugten Töne. */
-  const VQ = ((document.currentScript && document.currentScript.src) || '').split('?')[1] || '';
+  const VQ = (() => { const m = document.querySelector('meta[name="sounds-v"]'); return m && m.content ? 'v=' + m.content : ''; })();   /* v183: eigene Kennung der Tondatei (nach Inhalt) */
   let holt = false;
   function holeAufnahmen() { if (holt || window.SFX_DATA) return; holt = true; const el = document.createElement('script'); el.src = 'js/sounds-data.js' + (VQ ? '?' + VQ : ''); el.async = true; el.onload = () => { if (ac) loadSamples(); }; el.onerror = () => { holt = false; }; document.head.appendChild(el); }
   if (document.readyState === 'complete') setTimeout(holeAufnahmen, 300); else addEventListener('load', () => setTimeout(holeAufnahmen, 300));

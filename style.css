@@ -683,3 +683,8 @@ html.leitmodus, html.leitmodus body { background: #141826; overflow: hidden; }
 .panel .zeitregler, .zeitregler { display: flex !important; flex-wrap: wrap; align-items: center; justify-content: flex-start; text-align: left; gap: .3em .8em; margin: .6em 0 .4em; padding: 0; height: auto; min-height: 0; font-size: .9em; }
 .zeitregler input[type=range] { flex: 1 1 100%; width: 100%; min-width: 0; height: 26px; min-height: 0; margin: 0; padding: 0; accent-color: #e0b04f; }
 .lrwort { font-size: 1.3em; padding: .5em .7em; background: #182238; border: 1px solid #ffcf6a; border-radius: 4px; word-break: break-word; user-select: all; }
+
+/* v183: Reiter in „Erfolge“ (Badges | Rangliste) */
+.etabs { display: flex; gap: 6px; margin: 0 0 .6em; }
+.etab { flex: 1 1 0; font: inherit; padding: .45em .6em; border-radius: 6px; border: 2px solid #3a4560; background: #1b2234; color: #c9cfe0; cursor: pointer; }
+.etab.on { border-color: #c9a24a; background: #2a3550; color: #f3d48a; }

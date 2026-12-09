@@ -93,7 +93,7 @@ const LEITSTAND = (() => {
   }
 
   /* v159: Spielversion aus den Skriptadressen (?v=…), für die Lehrkraft oben rechts unter dem XP-Rechner-Stand */
-  const SPIELV = (() => { try { const sc = [...document.scripts].map(x => /[?&]v=(\d+)/.exec(x.src)).find(Boolean); return sc ? sc[1] : ''; } catch (e) { return ''; } })();
+  const SPIELV = (() => { try { const m = document.querySelector('meta[name="spiel-version"]'); return m ? m.content : ''; } catch (e) { return ''; } })();
   // ---------- Anzeige ----------
   function aufbauen() {
     root = document.createElement('div'); root.id = 'leit'; root.className = 'leit';
