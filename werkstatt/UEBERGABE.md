@@ -8,3 +8,6 @@
 - 15.12.: Berge lila beim Vorspulen behoben (Überblendung nur bei Lichtsprüngen); Zeitregler stellt die Uhr (T_OFF), Zeit läuft weiter.
 - Werkzeuge neu: tools/build_preview.py, tools/mk_sw.py (sha1[:8]), tools/vor_upload.sh, test/srv.js, test/raum.js, test/preview_check.js.
 - Fehlt noch (alt, verloren): die vielen Einzeltests (regeln, mebis, leit_alle …), ENTSCHEIDUNGEN.md (alte Fassung in den Uploads), apps-script/Code.gs-Arbeitskopie (deployt ist v183).
+- Ablauf ab 15.12. (Wunsch des Nutzers): Zwischenstände immer in den GitHub-Zweig „arbeit“ sichern (Spielordner + werkstatt/ mit Werkzeugen, Tests, art_stapler).
+  Live (main) erst nach seinem „Go“. Beim Einbau in main den Ordner werkstatt/ weglassen.
+- 15.12.: v185 live (main c5af9da). Code.gs unverändert (v183).
