@@ -666,6 +666,12 @@ const INNER_BAU = () => {
   const BENCH = S(relight((() => { const g = Grid(40, 22); part(g, 0, 6, 40, 4, 'wood', 4); g.rect(1, 7, 38, 1, 'f'); for (const x of [2, 35]) part(g, x, 10, 3, 12, 'wood', 2); part(g, 5, 14, 30, 2, 'wood', 2); part(g, 7, 1, 9, 5, 'metal', 2); g.rect(8, 0, 7, 1, 'X'); g.rect(10, 2, 3, 1, 'T'); g.rect(16, 3, 3, 1, 'h'); part(g, 24, 2, 11, 4, 'teal', 1); g.rect(27, 1, 5, 1, 'h'); g.rect(25, 3, 9, 1, 'O'); g.rect(20, 5, 3, 1, 'u'); g.set(22, 4, 'j'); return g.rows(); })()));
   const LAMP = S((() => { const g = Grid(9, 9); g.rect(4, 0, 1, 3, 'g'); shCylV(g, 3, 3, 5, 4, 'metal'); for (let y = 4; y < 8; y++) { const w = 2 + (y - 4) * 1; for (let x = 4 - w; x <= 4 + w; x++) g.set(x, y, tone('teal', .55 - (x - 4 + w) / (2 * w) * .9 - y * .02, x, y)); } g.rect(0, 7, 9, 1, 'O'); g.rect(2, 8, 5, 1, 'W'); return g.rows(); })());
   const TUBE = S((() => { const g = Grid(12, 5); g.set(2, 0, 'g'); g.set(9, 0, 'g'); g.set(2, 1, 'g'); g.set(9, 1, 'g'); shBox(g, 0, 2, 11, 3, 'steel'); g.rect(1, 4, 10, 1, 'W'); g.set(0, 4, 'h'); g.set(11, 4, 'h'); return g.rows(); })());
+  /* v185: Geschenk für die Lok – derselbe schattierte Holzkasten wie die Teile-Kiste (rechts dunkel), dazu ein rotes Band mit derselben Licht-Logik und Schleife */
+  const GIFT = S((() => { const g = Grid(12, 10); shBox(g, 0, 2, 11, 9, 'wood');
+    for (let y = 2; y <= 9; y++) for (const x of [5, 6]) g.set(x, y, tone('red', .32 - (y - 2) / 7 * .35 + (x === 5 ? .1 : -.1) - (y === 9 ? .3 : 0), x, y));
+    for (let x = 0; x <= 11; x++) g.set(x, 5, tone('red', .28 - x / 11 * .45 + (x === 11 ? -.3 : 0), x, 5));
+    g.set(3, 0, 'u'); g.set(4, 0, 't'); g.set(2, 1, 'u'); g.set(3, 1, 's'); g.set(4, 1, 't'); g.set(7, 0, 't'); g.set(8, 0, 'u'); g.set(7, 1, 't'); g.set(8, 1, 'u'); g.set(9, 1, 'v'); g.set(5, 1, 't'); g.set(6, 1, 'u');
+    return g.rows(); })());
   const CRATE = S((() => { const g = Grid(12, 8); shBox(g, 0, 0, 11, 7, 'wood'); g.rect(1, 3, 10, 1, 'c'); g.rect(2, 1, 1, 6, 'c'); g.rect(9, 1, 1, 6, 'c'); g.rect(3, 2, 6, 1, 'Z'); return g.rows(); })());
   const CHIPS = S(['..Y.Z...Y..Z.Y..', '.ZYZ.YZ.ZYZ.YZY.', 'YZYZYZYZYZYZYZYZ']);
   // Pförtnerhaus
@@ -967,7 +973,8 @@ const INNER_BAU = () => {
     else if (u < d1 + 1.7 + d2) w = { x: o.dst, pose: 'reach', dir: sg(o.dst - o.src) };
     else if (u < d1 + 1.7 + d2 + d3) { const q = (u - d1 - 1.7 - d2) / d3; w = { x: L(o.dst, o.rest, q), pose: 'walk', dir: sg(o.rest - o.dst), dist: q * d3 * v }; }
     else w = { x: o.rest, pose: o.restAct || 'idle', dir: o.restFace || 1 };
-    return { stack, w };
+    const ab = (((u - d1 - 1 - d2) % SP) + SP) % SP;   /* v185: Sekunden seit dem Abstellen am Ziel */
+    return { stack, w, ab };
   }
   function drawPorter(g, w, vi, time) { ART.OCC.on = true; try { drawPorter0(g, w, vi, time); } finally { ART.OCC.on = false; } }
   const PTAK = {};   /* v151: Takt je Träger fest merken – w wird jedes Bild neu erzeugt, sonst ratterte die Figur */
@@ -1194,23 +1201,40 @@ const INNER_BAU = () => {
       R(lc, x0 + 3, y0 + 13, 18, 4, '#d8d2cc'); R(lc, x0 + 4, y0 + 14, 9, 1, '#6b6672'); R(lc, x0 + 4, y0 + 16, 12, 0, '#6b6672');
     }
     // Stangen: n Rundstangen übereinander (je 2 Pixel), mit Stirnseiten; als Bündel mit roten Spanngurten
-    const rods = (x, y, n, straps) => { for (let i = 0; i < n; i++) { const ry = y + 4 - i * 2; R(lc, x - 14, ry, 28, 1, '#d8d2cc'); R(lc, x - 14, ry + 1, 28, 1, '#8f8a92'); R(lc, x - 14, ry, 1, 2, '#4a4652'); R(lc, x + 13, ry, 1, 2, '#4a4652'); R(lc, x + 13, ry, 1, 1, '#b5afb0'); }
-      if (straps && n) for (const sx of [x - 8, x + 7]) R(lc, sx, y + 6 - n * 2, 1, n * 2, '#b8474b'); };
+    const BL = dl >= 3 ? 44 : 28, bh = BL >> 1;   /* v185: in der letzten Stufe lange Stangen – eine Stange ergibt ein Werkstück */
+    const rods = (x, y, n, straps) => { for (let i = 0; i < n; i++) { const ry = y + 4 - i * 2; R(lc, x - bh, ry, BL, 1, '#d8d2cc'); R(lc, x - bh, ry + 1, BL, 1, '#8f8a92'); R(lc, x - bh, ry, 1, 2, '#4a4652'); R(lc, x + bh - 1, ry, 1, 2, '#4a4652'); R(lc, x + bh - 1, ry, 1, 1, '#b5afb0'); }
+      if (straps && n) for (const sx of [x - bh + 6, x + bh - 7]) R(lc, sx, y + 6 - n * 2, 1, n * 2, '#b8474b'); };
     // Kragarmregal mit Stangenbündeln, rechts an der Wand
     const RX = 342, ARMS = [104, 116, 128];
     for (const cx of [RX - 16, RX + 14]) { R(lc, cx, 94, 3, FLOOR + 4 - 94, '#3b3f4a'); R(lc, cx, 94, 1, FLOOR + 4 - 94, '#6b6672'); R(lc, cx - 1, FLOOR + 2, 5, 2, '#24182a'); }
     R(lc, RX - 16, 92, 33, 2, '#e8a83a'); for (let x = RX - 15; x < RX + 17; x += 4) R(lc, x, 92, 2, 2, '#24182a');
     for (const y of ARMS) for (const cx of [RX - 17, RX + 13]) { R(lc, cx, y, 5, 2, '#4a4652'); R(lc, cx, y, 5, 1, '#8f8a92'); }
+    HSRC.g.globalCompositeOperation = 'copy'; HSRC.g.drawImage(lc.canvas, 0, 0); HSRC.g.globalCompositeOperation = 'source-over'; HSRC.ok = 1;   /* v185: Bild ohne Kran für den Lichtschein der Stückzahl-Tafel */
     // Kran versorgt die Drehmaschine: holt ein Bündel mit 3 Stangen aus dem Regal und legt es links neben der Maschine ab
     // (Stufe 1–2 auf den Materialbock, Stufe 3 oben auf das Magazin des Stangenladers). Alle 35 s wird eine Stange verbraucht,
     // nach drei Stangen kommt das nächste Bündel. Ist das Regal leer, schiebt sich Nachschub von hinten hinein.
-    const CY = 105, K = CLK.kran || (CLK.kran = { t: 25 }); const u0 = K.t % CY; if (d.state === 'running' || u0 < 25) K.t += dt; if (window.FORCE_KRAN !== undefined) K.t = window.FORCE_KRAN;
+    const S3 = dl >= 3, CY = S3 ? 28 : 105, NB = S3 ? 4 : 3, K = CLK.kran || (CLK.kran = { t: 25 }); const u0 = K.t % CY; if (S3) K.t = (CLK.dreh ? CLK.dreh.t : 0) + 18;   /* v185 Stufe 3: Kran im Takt der Drehmaschine – alle 4 Teile (28 s) ein Bündel mit 4 Stangen, kurz bevor das Magazin leer ist */ else if (d.state === 'running' || u0 < 25) K.t += dt; if (window.FORCE_KRAN !== undefined) K.t = window.FORCE_KRAN;
     const u = K.t % CY, nCyc = Math.floor(K.t / CY), c3 = nCyc % 3; if (u < 25 && (d.state === 'running' || u0 < 25)) SFX.hum('motor', (u >= 5 && u < 12) || u >= 18 ? .2 : .1, SFX.panX(u < 12 ? 300 : 200)); SFX.edge('kran_set', u >= 16 && u < 18, 'clank', { pan: SFX.panX(190), vol: .8 });   /* Hallenkran */
     const TX = 190, HI = 84, TY = dl >= 3 ? 133 : 148;   // Haken-Unterkante beim Ablegen: Bündel liegt direkt auf dem Lader bzw. dem Bock
-    let stock = u < 3 ? 3 - c3 : 2 - c3, slide = 0;
-    if (c3 === 2 && u >= 60) { stock = 3; slide = Math.round((1 - ease(Math.min(1, (u - 60) / 2.5))) * 34); }
-    const pickArm = ARMS[3 - (3 - c3)], RY = pickArm - 6 - 6;
-    for (let i = 0; i < stock; i++) rods(RX + slide, ARMS[2 - i] - 6, 3, true);
+    /* v185: Nachschub per Gabelstapler, mal erst wenn das Regal leer ist, mal schon bei 1 oder 2 Bündeln (Zufall je Kranzyklus, aber reproduzierbar). Der Kran nimmt immer das oberste Bündel. */
+    const zuf = j => { const x = Math.sin(j * 12.9898 + 4.1) * 43758.5453; return x - Math.floor(x); };
+    const fahrten = (j, rest) => rest <= 0 ? 3 : rest === 1 ? (zuf(j) < .45 ? 2 : 0) : rest === 2 ? (zuf(j) < .2 ? 1 : 0) : 0;
+    const KS = CLK.kranLager || (CLK.kranLager = { j: nCyc, s: 3 });
+    if (nCyc < KS.j || nCyc - KS.j > 4000) { KS.j = nCyc; KS.s = 3; }
+    while (KS.j < nCyc) { const r = KS.s - 1; KS.s = r + fahrten(KS.j, r); KS.j++; }
+    const s0 = KS.s, rest = s0 - 1, nF = fahrten(nCyc, rest);
+    let stock = u < 3 ? s0 : rest, FLK = null;
+    if (nF) { const U0 = S3 ? 3 : 60, D = 8; if (u >= U0 + nF * D) stock = rest + nF; else if (u >= U0) { const i = Math.floor((u - U0) / D), tau = (u - U0) - i * D; stock = rest + i + (tau >= 3.8 ? 1 : 0); FLK = { slot: rest + i, tau }; } }
+    const pickArm = ARMS[3 - s0], RY = pickArm - 6 - 6;
+    for (let i = 0; i < stock; i++) rods(RX, ARMS[2 - i] - 6, NB, true);
+    if (FLK && FLK.tau < 7) { const armY = ARMS[2 - FLK.slot], xs = RX + 19, xo = W + 34, t2 = FLK.tau;   // Gabelstapler: fährt mit dem Bündel vor, setzt es auf den Kragarm, fährt leer zurück
+      let mx, fy, hat = true; if (t2 < 3) { mx = xo + (xs - xo) * ease(t2 / 3); fy = armY - 2; } else if (t2 < 3.8) { mx = xs; fy = armY - 2 + 3 * ease((t2 - 3) / .8); } else { mx = xs + (xo - xs) * ease((t2 - 3.8) / 3.2); fy = armY + 1; hat = false; }
+      mx = Math.round(mx); fy = Math.round(fy); if (hat) rods(mx - 19, Math.min(fy, armY) - 6, NB, true);
+      const top = FLOOR + 4 - 26, mt = Math.min(fy - 9, top + 8);
+      if (fertig(MAST)) for (let y = mt; y < FLOOR + 4; y += 4) lc.drawImage(MAST, 0, 0, 3, Math.min(4, FLOOR + 4 - y), mx, y, 3, Math.min(4, FLOOR + 4 - y));   // Hubmast
+      if (fertig(GABEL)) lc.drawImage(GABEL, mx - 18, fy - 9);                                                                                                  // Gabelträger und Gabel
+      if (fertig(STAPLER)) { const fw = STAPLER.naturalWidth / 8, fr = (((Math.floor(mx / 2) % 4) + 4) % 4) + (Math.floor(time * 2.5) % 2) * 4; lc.drawImage(STAPLER, fr * fw, 0, fw, STAPLER.naturalHeight, mx - 2, top, fw, STAPLER.naturalHeight); }
+      if (t2 < 3 || t2 >= 3.8) SFX.hum('motor', .12, SFX.panX(mx)); }
     if (dl < 3) { for (const lx of [TX - 10, TX + 8]) { R(lc, lx, 160, 2, 12, '#3b3f4a'); R(lc, lx - 2, 171, 6, 1, '#24182a'); } R(lc, TX - 13, 160, 26, 2, '#e8a83a'); R(lc, TX - 13, 161, 26, 1, '#c07a2a'); }   // Materialbock
     let kx = RX, hy = HI, carry = false;
     if (u < 3) hy = HI + (RY - HI) * ease(u / 3);
@@ -1220,12 +1244,16 @@ const INNER_BAU = () => {
     else if (u < 18) { kx = TX; hy = TY + (HI - TY) * ease((u - 16) / 2); }
     else if (u < 25) kx = TX + (RX - TX) * ease((u - 18) / 7);
     kx = Math.round(kx); hy = Math.round(hy);
-    const e = (u - 16 + CY) % CY, mag = Math.max(1, 3 - Math.floor(e / 35));   // Stangen im Magazin: nach dem Ablegen 3, dann eine weniger alle 35 s
+    const e = (u - 16 + CY) % CY, mag = S3 ? 4 - [2.84, 9.84, 16.84, 23.84].filter(z => e >= z).length : Math.max(1, 3 - Math.floor(e / 35));   /* Stufe 3: bei jedem Teil rollt eine Stange in den Lader (0,84 s nach Teilbeginn) */   // Stangen im Magazin: nach dem Ablegen 3, dann eine weniger alle 35 s
     if (!(carry && u >= 12)) rods(TX, TY + 6, mag, false);
     blit(lc, RUNWAY, 192, 66);
-    const ho = blit(lc, HOIST, kx, 75); R(lc, kx - 2, ho.y + 8, 1, hy - 7 - ho.y - 8, '#3e2731'); R(lc, kx + 1, ho.y + 8, 1, hy - 7 - ho.y - 8, '#3e2731'); blit(lc, BLOCK, kx, hy);
-    if (carry) { const by = hy + 6; seg(lc, kx, hy, kx - 9, by, '#3e2731', 1); seg(lc, kx, hy, kx + 9, by, '#3e2731', 1); rods(kx, by, 3, true); }
+    ART.OCC.on = true; const ho = blit(lc, HOIST, kx, 75); ART.OCC.on = false; R(lc, kx - 2, ho.y + 8, 1, hy - 7 - ho.y - 8, '#3e2731'); R(lc, kx + 1, ho.y + 8, 1, hy - 7 - ho.y - 8, '#3e2731'); ART.OCC.on = true; blit(lc, BLOCK, kx, hy); ART.OCC.on = false;
+    if (carry) { const by = hy + 6; seg(lc, kx, hy, kx - 9, by, '#3e2731', 1); seg(lc, kx, hy, kx + 9, by, '#3e2731', 1); rods(kx, by, NB, true); }
   }
+  /* v185: Gabelstapler (pxl: art_stapler/stapler.px.js, weiche Außenkontur selout.py): 8 Bilder = Rad 0–3 (+4 = Rundumleuchte aus), dazu Gabel und Mastabschnitt */
+  const STAPLER = new Image(), GABEL = new Image(), MAST = new Image(); STAPLER.src = 'data:image/png;base64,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'; GABEL.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAAKCAYAAABWiWWfAAAAnklEQVR4XmNkoACYGlr9f/PhA9iE+/evMbKQaxbIIDNTC4YLN2/AjPjPRK5h2ADZLuPn52NQUVEAYxDYum0bA9ku+/jxE8OdOw8Y1FTlGNZs3cFw9+Ej8g3D6U0XB4//AgI8JAXfhw9f4F4M8fYAe5MFZJC3lxfYueQCkDefPXrEwALzO8j/5IJfnz6A0xkjyABQmiHXIBA4ff4Y2BwAWS08EMoS1T0AAAAASUVORK5CYII='; MAST.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAMAAAAECAMAAAB883U1AAAADFBMVEVrZnJKRlI7P0qPipK6kfJXAAAAFElEQVR42mNgYGRiYGBmYgDTjEwAAHwAD5NOeZYAAAAASUVORK5CYII=';
+  const fertig = im => im.complete && im.naturalWidth;
+  const HSRC = { c: null, g: null, ok: 0 }; HSRC.c = document.createElement('canvas'); HSRC.c.width = W; HSRC.c.height = H; HSRC.g = HSRC.c.getContext('2d');
   let DIM = 0;
   function draw(ctx, room, st, t, time, dt) {
     const clock = (id, run) => { const c = CLK[id] || (CLK[id] = { t: time, busy: false }); if (run || c.busy) c.t += dt; return c.t; };
@@ -1373,10 +1401,10 @@ const INNER_BAU = () => {
       const so = blit(lc, sh2.state === 'broken' ? SHELF_B : RACK[Math.min(3, ll)], 330, BASE - 6); put('lager', so); lvl('lager', 330, BASE - 6);
       // Abkantbank
       const GBX = 255;   // Gitterbox für fertige Kantteile, darin stapeln sich bis zu drei Teile
-      const PT = settle('abkant', run, porter(Ta, { P: AK.P, land: AK.land, src: GBX - 12, dst: 306, rest: 236, restAct: 'work' }), 236);
+      const PT = settle('abkant', run, porter(Ta, { P: AK.P, land: AK.land, src: GBX - 12, dst: lv('lager') >= 3 ? 298 : 306, rest: 236, restAct: 'work' }), 236);
       const PR = PRESSL[Math.max(1, Math.min(3, pl)) - 1], o = blit(lc, p.state === 'broken' ? PR.broken : PR.ok, 180, BASE); put('abkant', o); if (sheetY !== null) { const sy = Math.round(sheetY); seg(lc, kx, hookY, kx - 12, sy, '#3e2731', 1); seg(lc, kx, hookY, kx + 12, sy, '#3e2731', 1); drawBend(lc, kx, sy, 0); }   /* Blech am Kran liegt vor der Maschine, wie nach dem Absetzen */
       if (pl >= 2 && p.state !== 'broken') { const hp = blit(lc, HPU, o.x + 70, o.y + 1); R(lc, o.x + 22, o.y - 1, hp.x - o.x - 22, 1, '#24182a'); R(lc, o.x + 62, o.y - 2, 1, 2, '#24182a'); if (run) R(lc, hp.x + 3, hp.y + 5 + Math.floor((Math.sin(time * 2) + 1) * 1.5), 2, 1, '#e8a83a'); }
-      const gOff = !run ? 0 : AC.sheet === 'rest' ? 4 : AC.sheet === 'slide' ? Math.round(4 * (1 - AC.slide)) : 0;   // Hinteranschlag fährt vor jedem Biegen in Position
+      const tg = Ta % AK.P, gOff = !run ? 0 : AC.sheet === 'slide' ? Math.round(4 * (1 - AC.slide)) : tg < 4.1 || tg >= 8.7 ? 4 : tg >= 7.5 ? Math.round(4 * ease((tg - 7.5) / 1.2)) : 0;   /* v185: fährt nach dem Biegen langsam zurück statt am Ende zu springen */   // Hinteranschlag fährt vor jedem Biegen in Position
       if (pl >= 2) blit(lc, BACKGAUGE, o.x + 42 + gOff, o.y + 31);
       const cx0 = o.x + 42, sheetTop = o.y + 32;
       R(lc, cx0 - 2, o.y + 35, 4, 1, '#24182a'); R(lc, cx0 - 1, o.y + 36, 2, 1, '#24182a');      // V-Nut im Unterwerkzeug
@@ -1404,15 +1432,18 @@ const INNER_BAU = () => {
       if (pl >= 3 && p.state !== 'broken') { const cp = blit(lc, CNCP, o.x + 96, BASE); L.push({ x: cp.x + 2, y: cp.y + 2, w: 14, h: 7, c: '#9ad0ff', a: .4 }); blit(lc, TOWERL, o.x + 8, o.y + 1); L.push({ x: o.x + 7, y: o.y - 6, w: 1, h: 1, c: run ? '#9cff7a' : '#ffd56a', fire: true }); } else blit(lc, PANEL, o.x + 96, BASE);
       if (pl >= 3) { [o.x + 14, o.x + 70].forEach(cx => { blit(lc, CURTAIN, cx, BASE + 2); if (run) L.push({ x: cx - 1, y: BASE - 20, w: 1, h: 1, c: '#ff5a4a', fire: true, a: .8 }); }); }
       if (p.state !== 'broken') statusLamp(o.x + 4, o.y + 18, run);
+      if (run && ll < 3 && PT.ab < 21) { lc.globalAlpha = PT.ab > 20 ? 21 - PT.ab : 1; blit(lc, CRATE, 316, BASE + 1); lc.globalAlpha = 1; }   /* v185: Kiste wird vor dem Regal sichtbar abgestellt und später weich ausgeblendet (eingeräumt) */
       if (st.built && p.state !== 'broken') drawPorter(lc, PT.w, 1, time);
       lvl('abkant', 180, BASE); crate('abkant', 180, o.y);
       if (ll >= 3) {   // Hebebühne steht vor dem Hochregal, vor allem anderen gezeichnet
-        const up = (Math.sin(time * .22) + 1) / 2, e2 = ease(up), deckB = BASE - 2 - Math.round(e2 * 52), lx = 314; SFX.hum('hydraulic', .22 * Math.abs(Math.cos(time * .22)), SFX.panX(lx));   /* Hebebühne: weiches Hydraulikzischen */
+        const a = run ? PT.ab : 20, LOAD = 5, TOPH = 52, lx = 314;   /* v185: Hebebühne im Takt des Arbeiters: wartet unten auf Ladehöhe, er setzt die Kiste darauf, sie fährt hoch, die Kiste wird ins Regal geschoben, leer wieder runter */
+        const hq = a < 1 ? 0 : a < 7 ? ease((a - 1) / 6) : a < 10 ? 1 : a < 16 ? 1 - ease((a - 10) / 6) : 0, deckB = BASE - 2 - Math.round(LOAD + (TOPH - LOAD) * hq);
+        SFX.hum('hydraulic', (a >= 1 && a < 7) || (a >= 10 && a < 16) ? .22 : 0, SFX.panX(lx));   /* Hebebühne: weiches Hydraulikzischen */
         const n2 = 4, hgt = BASE - 2 - deckB;
         for (let i = 0; i < n2; i++) { const y0 = deckB + i * hgt / n2, y1 = deckB + (i + 1) * hgt / n2; seg(lc, lx - 9, y0, lx + 9, y1, '#e8a83a', 1); seg(lc, lx + 9, y0, lx - 9, y1, '#c07a2a', 1); }
         blit(lc, LIFT_DECK, lx, deckB); blit(lc, LIFT_RAIL, lx + 6, deckB - 3);
         R(lc, lx - 12, BASE - 3, 24, 3, '#4a4652'); R(lc, lx - 12, BASE - 3, 24, 1, '#6b6672');
-        blit(lc, CRATE, lx - 3, deckB - 3);
+        if (run && a < 9.5) { const sx = a < 8 ? 0 : ease((a - 8) / 1.5) * 12; lc.globalAlpha = a < 8.5 ? 1 : Math.max(0, 1 - (a - 8.5)); blit(lc, CRATE, Math.round(lx - 3 + sx), deckB - 3); lc.globalAlpha = 1; }   // Kiste auf der Bühne, oben ins Regal geschoben
       }
     }
     if (room === 'maschinenhalle') {
@@ -1466,11 +1497,16 @@ const INNER_BAU = () => {
       let dreh_porter = null;
       const lo = blit(lc, d.state === 'broken' ? LATHE.broken : LATHE.ok, 262, BASE); put('dreh', lo); const Td = clock('dreh', d.state === 'running');
       if (dl >= 3) { const bl = blit(lc, BARLOAD, lo.x - 23, lo.y + 39);   // Stangenlader: Schieber drückt die Stange nach, nach 5 Teilen rollt eine neue aus dem Magazin
-        if (d.state !== 'broken') { const lq = d.state === 'running' ? latheCycle(Td) : {}, k = Math.floor(Td / 7) % 5, fq = lq.feed !== undefined ? lq.feed : 0;
-          const pos = k === 4 && lq.feed !== undefined ? 4 / 5 * (1 - fq) : (k + fq) / 5, x0 = bl.x + 2, x1 = bl.x + 47, px = Math.round(x0 + pos * 38);
-          R(lc, x0, bl.y + 1, x1 - x0, 3, '#24182a'); R(lc, px + 3, bl.y + 2, x1 - px - 3, 2, '#a6abb1'); R(lc, px + 3, bl.y + 2, x1 - px - 3, 1, '#d8d2cc');   /* Stange auf Höhe der Drehwelle */   // Schlitz mit Stange
-          R(lc, px, bl.y, 3, 4, '#c07a2a'); R(lc, px, bl.y, 3, 1, '#f7d86a');                                                                                // Schieber
-          if (k === 4 && lq.feed !== undefined) { const y = Math.round(bl.y + 6 + (1 - fq) * 0); R(lc, bl.x + 4, y - Math.round(fq * 4), 36, 1, '#fffaf0'); } } }
+        if (d.state !== 'broken') {   /* v185: je Werkstück eine ganze Stange: nach dem Abfallen schiebt der Schieber die Stange komplett durchs Futter (links verschwindet sie, rechts in der Maschine erscheint sie), fährt zurück, und aus dem Magazin oben rollt die nächste Stange in den Schlitz */
+          const run = d.state === 'running', p = run ? (Td / 7) % 1 : .5, x0 = bl.x + 2, x1 = bl.x + 47, sy = bl.y + 2;
+          R(lc, x0, bl.y + 1, x1 - x0, 3, '#24182a');   // Schlitz
+          const bar = (xa, xb, y) => { if (xb - xa < 1) return; R(lc, xa, y, xb - xa, 2, '#a6abb1'); R(lc, xa, y, xb - xa, 1, '#d8d2cc'); R(lc, xa, y, 1, 2, '#6b6672'); };
+          let px = x0;
+          if (p < .12) px = Math.round(x1 - 3 - (x1 - 3 - x0) * ease(p / .12));                                  // Schieber fährt zurück
+          else if (p < .3) { const q = (p - .12) / .18, y = Math.round(143 + (sy - 143) * q * q); bar(x0 + 3, x1, Math.min(sy, y)); }   // neue Stange rollt aus dem Magazin herunter
+          else if (p < .8) bar(x0 + 3, x1, sy);                                                                    // Stange liegt bereit
+          else { const q = ease((p - .8) / .2); px = Math.round(x0 + (x1 - 3 - x0) * q); bar(px + 3, x1, sy); }  // Schieber drückt die ganze Stange durchs Futter
+          R(lc, px, bl.y, 3, 4, '#c07a2a'); R(lc, px, bl.y, 3, 1, '#f7d86a'); } }                                  // Schieber
       if (d.state !== 'broken') {
         const runL = d.state === 'running', lc2 = runL ? latheCycle(Td) : { x: 1, cutting: false };
         if (runL) { SFX.hum('spindle', .2, SFX.panX(lo.x + 50)); SFX.hum('lathe', lc2.cutting ? .3 : 0, SFX.panX(lo.x + 50)); SFX.edge('lathe_drop', lc2.drop !== undefined && lc2.drop > .85, 'drop', { pan: SFX.panX(lo.x + 50) }); if (dl >= 2) SFX.hum('conveyor', .08, SFX.panX(lo.x + 120)); }   /* Drehmaschine */
@@ -1655,7 +1691,7 @@ const INNER_BAU = () => {
       for (const [x0, d] of [[278, 1], [366, -1]]) { R(lc, x0, MB - 3, 6 * d || 6, 1, '#e8a83a'); }
       if (stg >= 1) {   // Halteketten vom Portalkran: kräftige Glieder; beim Hochfahren werden sie hochgezogen, danach hängen nur noch die Haken oben
         const yb = stg < 6 ? 70 : intro === undefined ? 44 : Math.round(70 - 26 * ease(Math.max(0, Math.min(1, (intro - 5) / 2.2))));
-        if (intro !== undefined) SFX.edge('in_chain', intro > 5.05 && intro < 7.2, 'chain');
+        if (intro !== undefined) SFX.edge('in_chain', intro > 5.05 && intro < 7.2, 'chain', { vol: 1.4 });
         for (const cx of [300, 344]) { R(lc, cx - 4, 37, 9, 3, '#3b3f4a'); R(lc, cx - 4, 37, 9, 1, '#8f8a92');   // Umlenkrolle am Kran
           for (let y = 40, k2 = 0; y < yb - 3; y += 3, k2++) { if (k2 % 2 === 0) { R(lc, cx - 2, y, 5, 4, '#24182a'); R(lc, cx - 1, y, 3, 1, '#b5afb0'); R(lc, cx - 2, y + 1, 1, 2, '#8f8a92'); R(lc, cx + 2, y + 1, 1, 2, '#4a4652'); R(lc, cx - 1, y + 3, 3, 1, '#565b66'); R(lc, cx - 1, y + 1, 3, 2, '#24182a'); }
             else { R(lc, cx - 1, y - 1, 3, 5, '#24182a'); R(lc, cx, y - 1, 1, 5, '#8f8a92'); R(lc, cx + 1, y, 1, 3, '#565b66'); } }
@@ -1668,15 +1704,16 @@ const INNER_BAU = () => {
       // Ausfliegen durch das offene Tor (am Ende der Inbetriebnahme und zur Wache) und Zurückkommen: abheben, dann kleiner werdend ins Freie
       const flyQ = intro !== undefined ? (intro >= 10.5 ? Math.min(1, (intro - 10.5) / 3.5) : null) : PU !== null && PU < 49.5 ? 1 : null;   /* fliegt nur bei der Inbetriebnahme hinaus */
       const qxW = (a, b, d) => a + (b - a) * Math.min(1, Math.floor(d / .3) / 20), wk = PU === null ? null : PU >= 144 ? { x: qxW(MX, 440, PU - 144), dir: 1, d: PU - 144 } : PU >= 49.5 && PU < 55.5 ? { x: qxW(440, MX, PU - 49.5), dir: -1, d: PU - 49.5 } : null;   /* gleiche Werte wie wkE oben */   /* zur Wache: stapft seitlich durchs offene Tor hinaus und wieder herein */
-      const away = flyQ !== null && flyQ >= 1, fly = flyQ === null ? null : { back: 0, lift: Math.max(1, Math.pow(flyQ, 1.7) * 150) };   /* zündet sofort die Düsen und steigt hinter dem Tor auf */   /* ein echter Schritt zurück (Fuß kurz anheben, versetzt absetzen), dann senkrecht hoch */   /* erst ein Schritt zurück in die Bucht, dann senkrecht hoch: verschwindet hinter der Oberkante des Tors */
+      const fq0 = intro !== undefined && intro >= 10.5 ? intro - 10.5 : 9, vor = fq0 < .6;   /* v184: Zwischenschritt: Arme fahren erst zu Schubdüsen aus (0,6 s), dann zünden die Düsen */
+      const away = flyQ !== null && flyQ >= 1, fly = flyQ === null || vor ? null : { back: 0, lift: Math.max(1, Math.pow(Math.min(1, (intro !== undefined ? intro - 11.1 : 3.5) / 2.9), 1.7) * 150) };   /* zündet sofort die Düsen und steigt hinter dem Tor auf */   /* ein echter Schritt zurück (Fuß kurz anheben, versetzt absetzen), dann senkrecht hoch */   /* erst ein Schritt zurück in die Bucht, dann senkrecht hoch: verschwindet hinter der Oberkante des Tors */
       if (wk) { const st4 = Math.floor(wk.d / .3) % 8; SFX.edge('pStepA', st4 === 0, 'mstep', { pan: SFX.panX(wk.x), vol: .5 }); SFX.edge('pStepB', st4 === 4, 'mstep', { pan: SFX.panX(wk.x), vol: .5 });
         const k4 = st4 % 4 === 0 ? st4 : -1; if (k4 >= 0 && MSTAUB.k !== k4 + ':' + Math.floor(wk.d / 2.4)) { MSTAUB.k = k4 + ':' + Math.floor(wk.d / 2.4); const fx = wk.x + wk.dir * 12; ART.staub(fx - 11, MB - 1, -1); ART.staub(fx + 11, MB - 1, 1); } }   /* v158: Staub beim Auftreten */
       if (PU !== null) SFX.edge('pArrive', PU >= 55.5 && PU < 57, 'mstep', { pan: SFX.panX(MX), vol: .5 });   /* letzter Schritt beim Ankommen, bevor er sich umdreht */
-      if (intro !== undefined) SFX.edge('in_out', intro > 10.5, 'mjet');   /* Schritt zurück, dann Düsen */
-      if (fly && !away) SFX.hum('jet', .3, SFX.panX(MX));
+      if (intro !== undefined) SFX.edge('in_out', intro > 11.1, 'mjet', { vol: 1.6 });   /* Schritt zurück, dann Düsen */
+      if (fly && !away && fly.lift > 0) SFX.hum('jet', .75, SFX.panX(MX));
       const alive = stg >= 6 && on && !asleep, ph = time * 2.4;   // fertig: atmet, pendelt mit dem Arm, schaut sich um, hebt ab und zu die Faust
       let pose = alive ? { bob: Math.sin(ph) > .3 ? 1 : 0, head: Math.sin(time * .5) > .55 ? -1 : Math.sin(time * .5) < -.7 ? 1 : 0, swing: Math.round(Math.sin(ph - .6) * 1.4), raise: (time % 9) > 7.4 ? 1 : 0 } : stg >= 6 ? { bob: 0, head: 0, swing: 0, raise: 0, awake: false } : null, lift = 0, show = null;
-      if (alive && intro !== undefined && intro >= 8) { pose.raise = 0; pose.swing = 0; pose.rR = intro < 8.4 ? 1 : 3; pose.rL = intro < 8.8 ? 0 : 3; SFX.edge('in_f1', intro > 8.4, 'mservo'); SFX.edge('in_f2', intro > 8.8, 'mservo'); SFX.edge('in_f3', intro > 9.3, 'mthud', { vol: .6 }); }   /* reckt beide Fäuste */
+      if (alive && intro !== undefined && intro >= 8) { pose.raise = 0; pose.swing = 0; pose.rR = intro < 8.4 ? 1 : 3; pose.rL = intro < 8.8 ? 0 : 3; SFX.edge('in_f1', intro > 8.4, 'mservo', { vol: 1.5 }); SFX.edge('in_f2', intro > 8.8, 'mservo', { vol: 1.5 }); SFX.edge('in_f3', intro > 9.3, 'mthud', { vol: 1.2 }); }   /* reckt beide Fäuste */
       if (alive && A && intro === undefined) { const u = A.t, K = 'ma' + A.id;   /* Aktion nach dem Antippen (3,2 s) */
         if (A.k === 'faust') { const up = Math.floor(u * 2.5) % 2 === 1; pose.raise = up ? 2 : 0; pose.swing = 0; SFX.edge(K + 'a', up, 'mservo', { vol: .8 }); SFX.edge(K + 'b', !up && u > .3, 'clank', { vol: .6 }); }
         else if (A.k === 'winken') { pose.rR = 3; pose.wv = Math.round(Math.sin(u * 9) * 2); pose.head = 1; SFX.edge(K + 'a', u > .05, 'mservo'); SFX.edge(K + 'b', u > .5, 'mbeep'); SFX.edge(K + 'c', u > .7, 'mbeep'); }
@@ -1685,6 +1722,7 @@ const INNER_BAU = () => {
         else if (A.k === 'klinge') { pose.blade = u < .3 ? 0 : u < 1 ? Math.round(ease((u - .3) / .7) * 4) / 4 : u < 2.4 ? 1 : u < 3 ? Math.round((1 - ease((u - 2.4) / .6)) * 4) / 4 : 0; pose.swing = 0; if (u > 1.1 && u < 2.3) pose.wv = Math.round(Math.sin((u - 1.1) * 4.5));   /* nur noch leichtes Schwenken der Klinge */ SFX.edge(K + 'a', u > .05, 'mservo'); SFX.edge(K + 'b', u > .45, 'blade'); SFX.edge(K + 'c', u > 1.15, 'whoosh', { vol: .7 }); SFX.edge(K + 'd', u > 2.45, 'mservo'); }   /* Hand fährt ein, Klinge fährt aus, Schwung, wieder ein */
         else if (A.k === 'dampf') { pose.head = Math.sin(u * 4) > 0 ? -1 : 1; SFX.edge(K + 'a', u > .02, 'hiss'); SFX.edge(K + 'b', u > 1.6, 'hiss'); }
       }
+      if (vor && pose && alive) { pose.raise = 0; pose.swing = 0; const a3 = fq0 < .2 ? 3 : fq0 < .4 ? 2 : 1; pose.rR = a3; pose.rL = fq0 < .3 ? 3 : a3; if (fq0 > .45) { pose.schub = 1; pose.bob = 1; } SFX.edge('in_arm', fq0 > .05, 'einfahren', { vol: 1.3 }); }
       if (fly && pose) { lift = Math.round(fly.lift); if (fly.back >= 1) { pose.raise = 1; pose.swing = 0; } if (fly.lift > 0) pose.schub = 1; }
       if (alive && !away) SFX.hum('reactor', .18, SFX.panX(MX));
       if (pose && alive) pose.core = Math.min(2, Math.floor((Math.sin(time * 1.7) + 1) * 1.5));   /* v158: Kern pulsiert */
@@ -1696,7 +1734,7 @@ const INNER_BAU = () => {
       else if (fly) { const sc2 = 1 - .06 * fly.back, w = Math.round(MS.c.width * sc2), h = Math.round(MS.c.height * sc2), x = Math.round(MX - w / 2), y = Math.round(MB - 6 * fly.back - (fly.stepUp || 0) - Math.round(fly.lift) - h);
         lc.save(); lc.beginPath(); lc.rect(262, Math.max(40, gEdge + 2), 122, H); lc.clip();   /* alles über dem aufgerollten Tor bleibt unsichtbar */
         lc.imageSmoothingEnabled = false; lc.drawImage(MS.c, x, y, w, h);
-        if (fly.lift > 0) SFX.hum('jet', .4, SFX.panX(MX));   /* Düsen bis zum Schluss hörbar */
+        if (fly.lift > 0) SFX.hum('jet', .8, SFX.panX(MX));   /* Düsen bis zum Schluss hörbar */
         if (fly.lift > 0) for (const bx of [12, 80]) { const fx2 = Math.round(x + (bx - 6) * sc2), fy2 = Math.round(y + 80 * sc2), fl = 10 + Math.floor(Math.random() * 6); jetFlame(lc, fx2, fy2, Math.round(11 * sc2), fl); }   /* v158: Handdüsen */
         if (fly.lift > 0) for (const bx of [27, 53]) { const fx2 = Math.round(x + bx * sc2) - 1, fy2 = y + h - 2, fl = 15 + Math.floor(Math.random() * 7), top = Math.max(40, gEdge + 2); jetFlame(lc, fx2 + 1, fy2, 13, Math.round(fl * .85));   /* Stiefel liegen im Bild bei 23–43 und 49–69: Flamme 13 breit genau darunter (v132) */
           const ly = Math.max(fy2, top), lh = Math.min(fy2 + Math.round(fl * .6), H) - ly; if (lh > 0) L.push({ x: fx2 + 3, y: ly, w: 9, h: lh, c: '#ff9a3c', fire: true, soft: true });   /* Schein nur dort, wo die Flamme unter dem aufgerollten Tor zu sehen ist (v131: leuchtete vorher vor dem Tor) */
@@ -1718,7 +1756,7 @@ const INNER_BAU = () => {
       if (mo && A && A.k === 'dampf' && A.t < 3) { if (Math.random() < .45) puff(mo.x + 40 + Math.random() * 12, mo.y + 12 + Math.random() * 4, 'smoke'); if (Math.random() < .6) puff(mo.x + (Math.random() < .5 ? 8 : 72) + Math.random() * 10, mo.y + 54 + Math.random() * 12, 'smoke'); }   /* Dampf aus Kopf und Armen */
       if (intro !== undefined && stg >= 6 && mo) {   /* Energiekern lädt auf, dann gehen die Augen an */
         const q = Math.max(0, Math.min(1, (intro - 2.8) / 2.2)); if (q > 0 && intro < 5) { L.push({ x: mo.x + 40, y: mo.y + 42, w: 10, h: 10, c: '#ffd56a', fire: true, a: q }); if (Math.random() < q * .5) puff(mo.x + 45 + (Math.random() - .5) * 20, mo.y + 46, 'spark'); }
-        SFX.edge('in_pw', intro > 2.8, 'mpower'); SFX.edge('in_on', intro > 5, 'mzap'); SFX.edge('in_hs', intro > 5.1, 'hiss');
+        SFX.edge('in_pw', intro > 2.8, 'mpower', { vol: 1.6 }); SFX.edge('in_on', intro > 5, 'mzap', { vol: 1.6 }); SFX.edge('in_hs', intro > 5.1, 'hiss', { vol: 1.4 });
         if (intro > 5 && intro < 6) for (let i = 0; i < 3; i++) puff(mo.x + 15 + Math.random() * 60, mo.y + 20 + Math.random() * 30, 'smoke'); }
 
       if (alive && mo) { const pulse = .6 + .4 * Math.sin(time * 3); MS.fire.forEach(f => L.push({ x: mo.x + f.x - 1, y: mo.y + f.y - 1, w: f.w, h: f.h, c: f.h > 2 ? '#ff7a2c' : '#ffd56a', fire: true, a: pulse }));
@@ -1780,7 +1818,7 @@ const INNER_BAU = () => {
     if (room === 'kraftwerk' && st.intro !== undefined) { const u = st.intro, dk = u < 1 ? u * .7 : u < 5 ? .7 : u < 6.5 ? .7 * (1 - (u - 5) / 1.5) : 0; if (dk > 0) { lc.globalAlpha = dk; R(lc, 0, 0, W, H, '#05060f'); lc.globalAlpha = 1; } DIM = dk; } else DIM = 0;   /* Halle wird für den Start dunkel */
     tint(lc, W, H, k.tint);
     if (!st.built) { lc.globalCompositeOperation = 'source-atop'; lc.fillStyle = 'rgba(40,30,50,.35)'; lc.fillRect(0, 0, W, H); lc.globalCompositeOperation = 'source-over'; }
-    if (typeof LICHT !== 'undefined') LICHT.apply(lc, W, H, room, t, room === 'pfoertner' && LAMPAUS ? { fest: 1, sig: 'lampe', lampeAus: 1 } : { fest: 1 });   /* v154: Licht aus pxl (licht.js); v160: Stehlampe ausknipsbar */
+    if (typeof LICHT !== 'undefined') LICHT.apply(lc, W, H, room, t, room === 'pfoertner' && LAMPAUS ? { fest: 1, sig: 'lampe', lampeAus: 1 } : { fest: 1 }, { occ: ART.occMask(), quelle: room === 'maschinenhalle' && HSRC.ok ? (tint(HSRC.g, W, H, k.tint), HSRC.g) : null });   /* v185: Schein nicht über Arbeiter davor; Tafel-Schein ohne Kran */   /* v154: Licht aus pxl (licht.js); v160: Stehlampe ausknipsbar */
     sc.drawImage(layer, 0, 0);
     if (n > .3 && !lampsOn) { sc.globalAlpha = (n - .3) * .6; R(sc, 0, 0, W, H, '#0b1030'); sc.globalAlpha = 1; }
     stepParts(dt);
@@ -1826,6 +1864,6 @@ const INNER_BAU = () => {
   const CATS = {};
   const CATBIG = S(['jj.....jj....', 'jij...jij....', 'jjjjjjjjj....', 'jAjjjjAjj...j', 'jjjjhjjjj..j.', '.jjjjjjjjjjj.', '.jjjjjjjjjjj.', '.jj.jj..jj.jj', '.hh.hh..hh.hh']);
 
-  return { CRATE, gim: (name, o) => { GIM[name] = Object.assign({}, o || {}); }, MNEXT, draw, HIT, ROOMS, FLOOR, DSI, MECHA_STAGES, MECHA, mechaPose, MECHA_F, mechaFrontPose, mechaSidePose, SPOT };
+  return { CRATE, GIFT, gim: (name, o) => { GIM[name] = Object.assign({}, o || {}); }, MNEXT, draw, HIT, ROOMS, FLOOR, DSI, MECHA_STAGES, MECHA, mechaPose, MECHA_F, mechaFrontPose, mechaSidePose, SPOT };
 };
 Object.defineProperty(window, 'INNER', { get() { if (!INNER_ && window.__INNERSPUR) console.warn('INNER gebaut', new Error().stack); return INNER_ || (INNER_ = INNER_BAU()); }, configurable: true });

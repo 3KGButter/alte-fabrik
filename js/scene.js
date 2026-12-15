@@ -202,7 +202,10 @@ const SCENE = (() => {
     for (const r of REEDS) { const sway = Math.sin(time * .9 + r.p) * 1.2; for (let j = 0; j < r.h; j++) { const x = Math.round(r.x + sway * j / r.h); R(g, x, WATER - 1 - j, 1, 1, j > r.h - 3 ? c2 : c1); }
       if (r.cat) { const x = Math.round(r.x + sway); R(g, x, WATER - r.h - 3, 1, 3, cb); R(g, x, WATER - r.h - 4, 1, 1, c2); } else R(g, Math.round(r.x - 1 + sway * .5), WATER - 3, 1, 2, c1); }
   }
-  let MNB = null; const LPH = { t: 0, p: 0 }, TUFT = { key: '', pos: null, l: [] };
+  function lokPaket(g, bx, by) {   /* v185: gleiche Machart und Schattierung wie die Teile-Kisten (INNER.GIFT), Schattenstrich darunter */
+    const s = typeof INNER !== 'undefined' && INNER.GIFT; if (!s) return; const w = s.c.width, h = s.c.height, cx = bx + 4;
+    g.globalAlpha = .3; R(g, cx - (w >> 1) + 1, by + 8, w - 2, 1, '#1d1826'); g.globalAlpha = 1; g.drawImage(s.c, cx - (w >> 1), by + 8 - h); }
+  let MNB = null, LOKG = null; const UGC = ART.mk(W, H), UG = UGC.getContext('2d');   /* v184: Schirm auf eigener Leinwand, als Verdecker eingetragen (Laternenschein deckt ihn nicht zu) */ const LPH = { t: 0, p: 0 }, TUFT = { key: '', pos: null, l: [] };
   function lilies(g, time, k) {
     const lc1 = rgb(mix(hx('#467a42'), k.water, .25)), lc2 = rgb(mix(hx('#6a9e4c'), k.water, .15));
     const nf = 1 - k.night * .55, sh = c => rgb(mix(hx(c), k.water, .08 + k.night * .4)), cO = rgb(mix(hx('#1f3a2f'), k.water, .35)), cL = sh('#8cbf55'), cM = sh('#5c9a42'), cD = sh('#3c7838'), wt = rgb(k.water), cS = rgb(mix(k.water, hx('#06101a'), .45)), cRf = rgb(mix(k.water, hx('#5c9a42'), .22)), cWD = rgb(mix(hx('#3c7838'), k.water, .45 + k.night * .3)), cRp = rgb(mix(k.water, hx('#ffffff'), .25));
@@ -488,9 +491,9 @@ const SCENE = (() => {
           } else {   /* Tagschicht: grüßt, stapft nach links, hält den Arm hin, Vögel landen darauf, er pustet sie mit Dampf fort, streckt sich */
             if (v < 4) { mx = GX; stand = true; pose.rR = 2 - Math.floor(time * 2.5) % 2; SFX.edge('ymWave', v > .2, 'mservo', { pan: SFX.panX(GX), vol: .5 }); }
             else if (v < 15) walkSeg(v - 4, GX, 186, GB);
-            else if (v < 37) { mx = 186; stand = true; const w = v - 15; pose.rR = w < 1 ? 1 : w < 20 ? 2 : 1; pose.head = w > 2 && w < 19 ? 1 : 0; birdsOn = w; if (w > 19 && w < 20.5) pose.bob = 1;
+            else if (v < 37) { mx = 186; stand = true; const w = v - 15; pose.rR = w < 1 ? 1 : w < 20 ? 2 : 1; pose.head = w > 2 && w < 19 ? 1 : 0; birdsOn = (rn > .15 || stm > .05) ? null : w; if (w > 19 && w < 20.5) pose.bob = 1;
               SFX.edge('ymBirdIn', w > 1.5, 'flap', { pan: SFX.panX(186), vol: .8 }); SFX.edge('ymPuff', w > 19, 'msteam', { pan: SFX.panX(186), vol: .6 }); SFX.edge('ymBirdOut', w > 19.3, 'flap', { pan: SFX.panX(186) });
-              if (w > 6 && w < 18 && Math.random() < dt * .6) SFX.play('chirp', { pan: SFX.panX(186), vol: .7, gap: 1 }); if (w > 19 && w < 20 && Math.random() < .5) puff(186 + (Math.random() - .5) * 20, GB - 30, 'smoke'); }
+              if (birdsOn !== null && w > 6 && w < 18 && Math.random() < dt * .6) SFX.play('chirp', { pan: SFX.panX(186), vol: .7, gap: 1 }); if (w > 19 && w < 20 && Math.random() < .5) puff(186 + (Math.random() - .5) * 20, GB - 30, 'smoke'); }
             else if (v < 48) walkSeg(v - 37, 186, GX, GB);
             else if (v < 52) { mx = GX; stand = true; pose.rL = 2; pose.rR = 2; pose.bob = Math.floor(time * 2) % 2; SFX.edge('ymStretch', v > 48.2, 'mservo', { pan: SFX.panX(GX), vol: .6 }); }
             else { mx = GX; stand = true; const lp = PROMC && PROMC.find(a => a.st === 'walk' && Math.abs(a.x - GX) < 30); if (lp) { pose.head = lp.x < GX ? -1 : 1; pose.rR = 2 - Math.floor(time * 2.5) % 2; } }   /* winkt Spaziergängern zu */
@@ -517,18 +520,18 @@ const SCENE = (() => {
           YM.umb = Math.max(0, Math.min(1, (YM.umb || 0) + (want ? 1 : -1) * (dt || 0) / .6)); SFX.edge('ymUmb', want, 'mservo', { pan: SFX.panX(mx), vol: .35 }); }
         add(dep !== null ? dep : Math.round(mb), () => { ART.OCC.on = true; const o = blit(lc, S2, X0, B0, null, FL); ART.OCC.on = false; HIT.ymecha = { x: o.x, y: o.y, w: S2.w, h: S2.h, ymecha: 1 };
           const pulse = .6 + .4 * Math.sin(time * 3), hidden = (x, y) => ['blechwerkstatt', 'prueflabor'].some(id => { const h = HIT[id]; return h && x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h; });   /* Gebäude vorn verdecken sein Leuchten */
-          S2.fire.forEach(f => hidden(o.x + f.x, o.y + f.y) || L.push({ x: FL ? o.x + S2.w + 2 - f.x - f.w : o.x + f.x - 1, y: o.y + f.y - 1, w: f.w, h: f.h, c: f.h > 1 ? '#ff7a2c' : '#ffd56a', fire: true, a: pulse }));
-          if (YM.umb > .02) { const tp = S2._top || (S2._top = (() => { for (let r = 0; r < S2.rows.length; r++) { const m = /[^., ]/.exec(S2.rows[r]); if (m) { const last = S2.rows[r].replace(/[., ]+$/, '').length - 1; return { x: Math.floor((m.index + last) / 2), y: r }; } } return { x: S2.w >> 1, y: 0 }; })());
+          S2.fire.forEach(f => hidden(o.x + f.x, o.y + f.y) || L.push({ x: FL ? o.x + S2.w + 2 - f.x - f.w : o.x + f.x - 1, y: o.y + f.y - 1, w: f.w, h: f.h, c: f.h > 1 ? '#ff7a2c' : '#ffd56a', fire: true, move: 1, a: pulse }));
+          if (YM.umb > .02) { UG.clearRect(0, 0, W, H); const tp = S2._top || (S2._top = (() => { for (let r = 0; r < S2.rows.length; r++) { const m = /[^., ]/.exec(S2.rows[r]); if (m) { const last = S2.rows[r].replace(/[., ]+$/, '').length - 1; return { x: Math.floor((m.index + last) / 2), y: r }; } } return { x: S2.w >> 1, y: 0 }; })());
             const q = YM.umb, ux = (FL ? o.x + S2.w - 1 - tp.x : o.x + tp.x) + (side && !jet ? 0 : 0), uy = o.y + tp.y, pl = Math.round(4 * Math.min(1, q / .4)), e = Math.max(0, (q - .4) / .6), hw = 1 + Math.round(4 * e), ty = uy - pl - 1;
-            R(lc, ux, uy - pl, 1, pl, '#9aa0aa');   /* Stange */
-            if (q > .4) { R(lc, ux - Math.max(0, hw - 2), ty - 2, Math.max(0, hw - 2) * 2 + 1, 1, '#ee7b63'); R(lc, ux - hw + 1, ty - 1, hw * 2 - 1, 1, '#d0483f'); R(lc, ux - hw, ty, hw * 2 + 1, 1, '#d0483f'); for (let i = -hw; i <= hw; i += 2) R(lc, ux + i, ty + 1, 1, 1, '#8f2c34'); R(lc, ux, ty - 3, 1, 1, '#3e2731'); }   /* Schirm: rot mit hellem Scheitel, gezackter Rand */
-            else R(lc, ux, uy - pl - 1, 1, 1, '#d0483f'); }
+            R(UG, ux, uy - pl, 1, pl, '#9aa0aa');   /* Stange */
+            if (q > .4) { R(UG, ux - Math.max(0, hw - 2), ty - 2, Math.max(0, hw - 2) * 2 + 1, 1, '#ee7b63'); R(UG, ux - hw + 1, ty - 1, hw * 2 - 1, 1, '#d0483f'); R(UG, ux - hw, ty, hw * 2 + 1, 1, '#d0483f'); for (let i = -hw; i <= hw; i += 2) R(UG, ux + i, ty + 1, 1, 1, '#8f2c34'); R(UG, ux, ty - 3, 1, 1, '#3e2731'); }   /* Schirm: rot mit hellem Scheitel, gezackter Rand */
+            else R(UG, ux, uy - pl - 1, 1, 1, '#d0483f');  lc.drawImage(UGC, 0, 0); ART.OCC.list.push({ img: UGC, x: 0, y: 0 }); }
           if (flyS) { const sx = q => FL ? o.x + S2.w + 1 - q : o.x + q, nx = sx(23), ny = o.y + 20, fl = 8 + Math.floor(Math.random() * 5), bk = FL ? -1 : 1;   /* v158: Schubdüse am Rückentank feuert schräg nach hinten unten, dazu kleine Stiefeldüse */
             for (let i = 0; i < fl; i++) { const w2 = Math.max(1, 5 - Math.floor(i / 2.5)); R(lc, nx - 2 + Math.round(i * .6 * bk), ny + i, w2, 1, i < 3 ? '#fff3c0' : i < fl * .45 ? '#ffd56a' : i < fl - 2 ? '#ff9a3c' : '#ff7a2c'); }
             const fx3 = sx(15), fy3 = o.y + S2.h + 1, f3 = 3 + Math.floor(Math.random() * 3); R(lc, fx3 - 3, fy3, 6, f3, '#ff7a2c'); R(lc, fx3 - 2, fy3, 4, f3 - 1, '#ff9a3c'); R(lc, fx3 - 1, fy3, 2, f3 - 2, '#ffd56a');
-            if (!hidden(nx, ny)) L.push({ x: nx - 3, y: ny, w: 7, h: fl, c: '#ff9a3c', fire: true }); if (Math.random() < .5) { puff(nx + bk * 3, ny + fl, 'smoke'); if (dep !== null) parts[parts.length - 1].z = dep; } }
-          else if (jet) { for (const hx3 of [4, 28]) { const fx2 = o.x + 1 + hx3, fy2 = o.y + 1 + 26 + (pose.bob || 0), fl = 4 + Math.floor(Math.random() * 3); R(lc, fx2 - 2, fy2, 5, fl, '#ff7a2c'); R(lc, fx2 - 1, fy2, 3, fl - 1, '#ff9a3c'); R(lc, fx2, fy2, 1, fl - 2, '#fff3c0'); if (!hidden(fx2, fy2)) L.push({ x: fx2 - 2, y: fy2, w: 5, h: fl, c: '#ff9a3c', fire: true }); }   /* v158: Handdüsen */
-            for (const fx2 of [o.x + 9, o.x + 19]) { const fy2 = o.y + S2.h + 1, fl = 5 + Math.floor(Math.random() * 4); R(lc, fx2, fy2, 7, fl, '#ff7a2c'); R(lc, fx2 + 1, fy2, 5, fl - 2, '#ff9a3c'); R(lc, fx2 + 3, fy2, 1, fl - 4, '#fff3c0');   /* v158: größere Düsenflammen, genau unter den Stiefeln */ if (!hidden(fx2 + 2, fy2)) L.push({ x: fx2, y: fy2, w: 5, h: fl, c: '#ff9a3c', fire: true }); if (Math.random() < .4) { puff(fx2 + 3, fy2 + 3, 'smoke'); if (dep !== null) parts[parts.length - 1].z = dep; } } }   /* Düsen unter den Stiefeln; der Rauch merkt sich die Tiefe des Mechas */
+            if (!hidden(nx, ny)) L.push({ x: nx - 3, y: ny, w: 7, h: fl, c: '#ff9a3c', fire: true, move: 1 }); if (Math.random() < .5) { puff(nx + bk * 3, ny + fl, 'smoke'); if (dep !== null) parts[parts.length - 1].z = dep; } }
+          else if (jet) { for (const hx3 of [4, 28]) { const fx2 = o.x + 1 + hx3, fy2 = o.y + 1 + 26 + (pose.bob || 0), fl = 4 + Math.floor(Math.random() * 3); R(lc, fx2 - 2, fy2, 5, fl, '#ff7a2c'); R(lc, fx2 - 1, fy2, 3, fl - 1, '#ff9a3c'); R(lc, fx2, fy2, 1, fl - 2, '#fff3c0'); if (!hidden(fx2, fy2)) L.push({ x: fx2 - 2, y: fy2, w: 5, h: fl, c: '#ff9a3c', fire: true, move: 1 }); }   /* v158: Handdüsen */
+            for (const fx2 of [o.x + 9, o.x + 19]) { const fy2 = o.y + S2.h + 1, fl = 5 + Math.floor(Math.random() * 4); R(lc, fx2, fy2, 7, fl, '#ff7a2c'); R(lc, fx2 + 1, fy2, 5, fl - 2, '#ff9a3c'); R(lc, fx2 + 3, fy2, 1, fl - 4, '#fff3c0');   /* v158: größere Düsenflammen, genau unter den Stiefeln */ if (!hidden(fx2 + 2, fy2)) L.push({ x: fx2, y: fy2, w: 5, h: fl, c: '#ff9a3c', fire: true, move: 1 }); if (Math.random() < .4) { puff(fx2 + 3, fy2 + 3, 'smoke'); if (dep !== null) parts[parts.length - 1].z = dep; } } }   /* Düsen unter den Stiefeln; der Rauch merkt sich die Tiefe des Mechas */
           if (beam && n > .3 && !jet) { const ex = side && !jet ? (FL ? o.x + S2.w - 8 : o.x + 9) : o.x + 1 + 16 + pose.head, ey = side && !jet ? o.y + 8 : o.y + 1 + 8 + pose.bob; SL = { x: ex, y: ey, tx: beam.tx, ty: beam.ty, a: Math.min(1, (n - .3) / .2) }; }   /* Gebäude vorn verdecken den Kegel */
           if (birdsOn !== null) { const w = birdsOn, hx = o.x + 1 + 27, hy = o.y + 1 + 10 + pose.bob - 2, hd = o.x + 1 + 16 + pose.head, hdy = o.y + 1 + pose.bob;   /* zwei Vögel landen auf der Faust, einer auf dem Kopf */
             [[hx - 1, hy, 1.5, -1], [hx + 2, hy, 2.4, 1], [hd, hdy, 3.4, -1]].forEach(([bx, by, t0, f], j) => { const tin = w - t0, tout = w - 19.3 - j * .2;
@@ -557,15 +560,8 @@ const SCENE = (() => {
     if (window.LOKBILD) { const LB = window.LOKBILD, gy = 135, lok = st.lok, fertig = !!(lok && lok.stufe >= 5);
       if (!LOKIMG) { LOKIMG = { k: new Image(), h: new Image() }; LOKIMG.k.src = LB.klein.url; LOKIMG.h.src = LB.halt.url; }
       HIT.lok = { x: 347, y: gy - 26, w: 36, h: 30 };   // ganzer Haltepunkt bis übers Dach
-      if (st.lokGeschenk) { HIT.lok = { x: 347, y: gy - 40, w: 36, h: 44 };   /* v168: Tagesgeschenk der fertigen Lok schwebt über dem Dach, bis es abgeholt ist; v182: höher */
-        const bob = Math.sin(time * 2.2);
-        add(gy + .1, () => { const bx = 366, by = gy - 37 + Math.round(bob), gl = .5 + .5 * Math.sin(time * 3.1);
-          R(lc, bx - 1, by - 1, 10, 9, 'rgba(255,220,140,' + (.12 + .1 * gl).toFixed(2) + ')');
-          R(lc, bx, by + 2, 8, 5, '#8b6033'); R(lc, bx, by + 1, 8, 1, '#be9255'); R(lc, bx, by + 6, 8, 1, '#5d2e24'); R(lc, bx + 7, by + 2, 1, 4, '#5d2e24');   // Paket
-          R(lc, bx + 3, by + 1, 2, 6, '#e5bf80'); R(lc, bx, by + 3, 8, 1, '#e5bf80'); R(lc, bx + 4, by + 1, 1, 6, '#daac66');                                 // goldene Schleife
-          R(lc, bx + 1, by - 1, 2, 2, '#e5bf80'); R(lc, bx + 5, by - 1, 2, 2, '#e5bf80'); R(lc, bx + 3, by, 2, 1, '#f2dda9');
-          if (gl > .85) { R(lc, bx + 9, by - 2, 1, 1, '#fff5d6'); R(lc, bx - 2, by + 4, 1, 1, '#fff5d6'); }   // Funkeln
-        }); }   /* v182: das feste gelbe Lichtviereck vor dem Paket entfernt – der Schein ums Paket schwebt mit */   // unterer Teil (Bahnsteig, Gleis); oben liegt die Bestenliste-Tafel
+      LOKG = null; if (st.lokGeschenk) { HIT.lok = { x: 347, y: gy - 40, w: 36, h: 44 };   /* v168: Tagesgeschenk der fertigen Lok schwebt über dem Dach, bis es abgeholt ist; v182: höher */
+        LOKG = { bx: 366, by: gy - 37 + Math.round(Math.sin(time * 3 + 347) * 1) }; }   /* v185: wie die Kisten – im Überlagerungsdurchgang gezeichnet, wippt im Kisten-Takt */   // unterer Teil (Bahnsteig, Gleis); oben liegt die Bestenliste-Tafel
       add(gy, () => { const I = LOKIMG, K = LB.klein;
         if (I.h.complete) lc.drawImage(I.h, 352, gy - 24);
         R(lc, 349, gy, 35, 1, '#a8b4bc'); R(lc, 349, gy + 1, 35, 1, '#332f3e'); for (let x = 349; x < 384; x += 4) R(lc, x, gy + 2, 2, 1, '#5d2e24');   // Gleis
@@ -584,6 +580,9 @@ const SCENE = (() => {
         if (x === null || !I.k.complete) return;
         const fr = fahrt ? K.n + Math.floor((Math.abs(x - x1) / 2)) % K.fahr : K.n - 1, X = Math.round(x);
         lc.save(); lc.translate(X + K.w, gy - K.h + 1); lc.scale(-1, 1); lc.drawImage(I.k, fr * K.w, 0, K.w, K.h, 0, 0, K.w, K.h); lc.restore();   // Lok schaut nach links
+        { const nl = Math.max(0, Math.min(1, (Math.max(n, cl * .6) - .2) / .3)), ty = gy - K.h + 1;   /* v184: nachts Stirnlampe und warm erleuchtetes Führerhaus – sanft eingeblendet */
+          if (nl > .01 && X < W) { lc.globalAlpha = nl; R(lc, X + 6, ty + 19, 2, 2, '#fff3c0'); R(lc, X + 34, ty + 20, 4, 3, '#ffd56a'); R(lc, X + 35, ty + 21, 2, 1, '#fff3c0'); lc.globalAlpha = 1;
+            L.push({ x: X + 5, y: ty + 18, w: 3, h: 3, c: '#fff0c8', fire: true, move: 1, laterne: 1 }); L.push({ x: X + 34, y: ty + 20, w: 4, h: 3, c: '#ffd56a', fire: true, move: 1, laterne: 1 }); } }
         const sx = X + 13, sy = gy - K.h + 10;   // Schornstein oben
         if (fahrt) { const takt = Math.floor(Math.abs(x - x1) / 5); if (takt !== LOKTAKT) { LOKTAKT = takt; if (sx < W) { ART.dampf(sx, sy, dir); SFX.play('lokTschuff', { pan: SFX.panX(sx), vol: .7 * Math.max(.25, Math.min(1, (W - sx + 12) / 30)) }); } } }   // Dampfstoß und Tschuff im Takt der Räder: schnell = dichter
         else if (Math.random() < .06) ART.dampf(sx, sy, 0);   // im Stand steigt der Rauch ruhig auf
@@ -611,7 +610,7 @@ const SCENE = (() => {
       R(lc, px - 6, py, 13, 7, '#7a4a1c'); R(lc, px - 5, py + 1, 11, 5, '#e8a83a'); R(lc, px - 5, py + 1, 11, 1, '#f7d86a'); R(lc, px - 5, py + 5, 11, 1, '#c07a2a');
       for (const [dx, dy] of [[0, 1], [-1, 2], [0, 2], [1, 2], [-2, 3], [-1, 3], [0, 3], [1, 3], [2, 3], [-1, 4], [1, 4]]) R(lc, px + dx, py + dy, 1, 1, '#fff3c0');
       if ((time % 5) < .4) { const gx = px - 4 + Math.round((time % 5) / .4 * 8); R(lc, gx, py + 1, 1, 4, '#ffffff'); }
-      for (const sx of [px - 9, px + 9]) { R(lc, sx - 1, POS.tor.b - 2, 3, 2, '#3b3f4a'); R(lc, sx - 1, POS.tor.b - 2, 3, 1, '#6b6672'); R(lc, sx, POS.tor.b - 3, 1, 1, n > .3 ? '#fff3c0' : '#8f8a92'); if (n > .3) L.push({ x: sx, y: POS.tor.b - 3, w: 1, h: 1, c: '#fff3c0', fire: true, a: .7 }); }   /* zwei Bodenstrahler am Tor */
+      for (const sx of [px - 5, px + 5]) { R(lc, sx - 1, POS.tor.b - 2, 3, 2, '#3b3f4a'); R(lc, sx - 1, POS.tor.b - 2, 3, 1, '#6b6672'); R(lc, sx, POS.tor.b - 3, 1, 1, n > .3 ? '#fff3c0' : '#8f8a92'); if (n > .3) L.push({ x: sx, y: POS.tor.b - 3, w: 1, h: 1, c: '#fff3c0', fire: true, a: .7 }); }   /* zwei Bodenstrahler am Tor */
       MEI = { px, py }; }
     if (st.owned.statue) add(ART.RCY + 5, () => { const o = blit(lc, STATUE, ART.FORKX, ART.RCY + 5); fx('statue', o); L.push({ x: o.x + 4, y: o.y + 3, w: 7, h: 7, c: '#ffd56a', fire: true, a: .55 }); if ((time % 6) < .5) { const gx = o.x + 2 + Math.round((time % 6) / .5 * 10); R(lc, gx, o.y + 3, 1, 8, '#fff3c0'); } });   /* Glanz wandert über das Zahnrad */
     // Arbeiter auf dem Gehweg vor den Gebäuden
@@ -686,7 +685,7 @@ const SCENE = (() => {
       CG.globalCompositeOperation = 'destination-out'; for (const f of FRONTS) CG.drawImage(f.c, f.x, f.y); CG.globalCompositeOperation = 'source-over'; g2.globalAlpha = SL.a === undefined ? 1 : SL.a; g2.drawImage(CONE, 0, 0); g2.globalAlpha = 1; })); ART.OCC.list.length = 0;
     if (MEI && n > .3) { const { px, py } = MEI, b0 = POS.tor.b - 3, a = Math.min(1, (n - .3) / .25);   /* Strahler beleuchten die Plakette von unten: zwei weiche Lichtkegel und ein heller Schein auf der Unterkante */
       sc.save(); sc.globalCompositeOperation = 'lighter';
-      for (const sx of [px - 9, px + 9]) { const gr = sc.createLinearGradient(sx, b0, px, py); gr.addColorStop(0, `rgba(255,236,180,${.34 * a})`); gr.addColorStop(1, `rgba(255,236,180,${.05 * a})`); sc.fillStyle = gr; sc.beginPath(); sc.moveTo(sx, b0); sc.lineTo(px - 6, py - 1); sc.lineTo(px + 6, py + 7); sc.closePath(); sc.fill(); }
+      for (const sx of [px - 5, px + 5]) { const d = sx < px ? 1 : -1, gr = sc.createLinearGradient(sx, b0, sx, py + 7); gr.addColorStop(0, `rgba(255,236,180,${.34 * a})`); gr.addColorStop(1, `rgba(255,236,180,${.05 * a})`); sc.fillStyle = gr; sc.beginPath(); sc.moveTo(sx + .5, b0); sc.lineTo(sx + .5 - 3 * d, py + 7); sc.lineTo(sx + .5 + 4 * d, py + 7); sc.closePath(); sc.fill(); }   /* v185: Strahler im Torbogen, Kegel ganz vor dem dunklen Durchgang statt an der Pfostenkante */
       sc.globalAlpha = .35 * a; R(sc, px - 5, py + 3, 11, 3, '#7a5a20'); sc.globalAlpha = .18 * a; R(sc, px - 5, py + 1, 11, 2, '#7a5a20'); sc.restore(); }
     if (st.fw !== undefined) {   // Feuerwerk über dem See
       const u = st.fw, COLS = [['#ff5a4a', '#ffd56a'], ['#7fd4ff', '#ffffff'], ['#9cff7a', '#fff3c0'], ['#d07aff', '#ffb0e0'], ['#ffb04a', '#fff3c0']];
@@ -813,6 +812,7 @@ const SCENE = (() => {
       if (m === 'crate') OVER.crate(ctx, bx, by); else if (m === 'help') OVER.bubble(ctx, bx, by, '#2f8a7e', '?'); else if (m === 'repair') OVER.bubble(ctx, bx, by, '#d0394f');
     }
     if (st.truck && HIT.truck) { const h = HIT.truck; OVER.crate(ctx, h.x + 12, h.y - 2 + Math.round(Math.sin(time * 3))); }
+    if (st.lokGeschenk && LOKG) lokPaket(ctx, LOKG.bx, LOKG.by);
     if (st.showSlots) { OVER.dim(ctx, W, H); FREE.forEach((sl, i) => OVER.spot(ctx, sl.x, sl.b, 16, time, i)); }
     if (st.sel && HIT[st.sel]) { const h = HIT[st.sel], q = h.pad || 0; OVER.box(ctx, h.x - 2 - q, h.y - 2 - q, h.x + h.w + 1 + q, h.y + h.h + 1 + q, Math.sin(time * 5) > -.3 ? '#ffffff' : '#ffe08a'); }
   }
