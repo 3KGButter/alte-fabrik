@@ -230,7 +230,8 @@
   document.addEventListener('pointerdown', e => { if (e.target && e.target.id === 'zeitRegler') window.REGLER_ZIEHT = true; }, true);
   document.addEventListener('pointerup', () => { if (window.REGLER_ZIEHT) setTimeout(() => { window.REGLER_ZIEHT = false; }, 300); }, true);
   document.addEventListener('pointercancel', () => { window.REGLER_ZIEHT = false; }, true);
-  document.addEventListener('input', e => { if (e.target && e.target.id === 'zeitRegler') { window.FORCE_T = Number(e.target.value) / 1000; const a = document.getElementById('zeitAnz'); if (a) a.textContent = clockText(dayT()).split(' · ')[0]; } });   /* v180: Vorschau – Tageszeit stufenlos (bleibt stehen, bis „normal“) */   /* v153: Leitraum nutzt dieselbe Spielzeit */
+  document.addEventListener('input', e => { if (e.target && e.target.id === 'zeitRegler') { const p = (window.DAY_MINUTES || 10) * 60000, roh = ((now() % p) / p + .35) % 1; window.FORCE_T = undefined; window.T_OFF = ((Number(e.target.value) / 1000 - roh) % 1 + 1) % 1;   /* v185: Regler stellt die Uhr – die Zeit läuft ab dort weiter */ const a = document.getElementById('zeitAnz'); if (a) a.textContent = clockText(dayT()).split(' · ')[0]; } });   /* v180: Vorschau – Tageszeit stufenlos (bleibt stehen, bis „normal“) */   /* v153: Leitraum nutzt dieselbe Spielzeit */
+  setInterval(() => { const r = document.getElementById('zeitRegler'), a = document.getElementById('zeitAnz'); if (!r || window.REGLER_ZIEHT) return; r.value = Math.round(dayT() * 1000); if (a) a.textContent = clockText(dayT()).split(' · ')[0]; }, 1000);   /* v185: Regler und Uhrzeit laufen mit */
   function dayT() { if (window.FORCE_T !== undefined) return window.FORCE_T; const p = (window.DAY_MINUTES || 10) * 60000; return ((now() % p) / p + .35 + (window.T_OFF || 0)) % 1; }   /* T_OFF: Zeitsprung in der Vorschau */
   function frame(ts) {
     requestAnimationFrame(frame);

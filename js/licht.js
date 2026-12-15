@@ -179,7 +179,7 @@ const LICHT = (() => {
       s.mg.putImageData(s.id, 0, 0); }
     // Schein (glow) aus den Farben vor dem Licht: etwa einmal je Sekunde neu
     const cfgNow = f < .5 ? R(a, info) : R(b, info);
-    if (now - s.halo > 1000 || s.vk !== vk) { s.halo = now; s.vk = vk; s.hc = schein(g, W, H, cfgNow.glow, f < .5 ? 1 : 1); }
+    if (now - s.halo > 1000 || s.vk !== vk) { s.halo = now; s.vk = vk; s.hc = schein(opt.quelle || g, W, H, cfgNow.glow, f < .5 ? 1 : 1); }   /* v185: quelle = Bild ohne bewegte Teile davor (Kran vor der Tafel) */
     if (opt.vorher) opt.vorher(cfgNow, f, a, b);
     // Multiplizieren: Kopie * (Karte/2), dann doppelt addieren = Kopie * Karte (bis 2-fach aufhellen)
     if (!s.w || s.w.width !== W || s.w.height !== H) { s.w = mk(W, H); s.wg = s.w.getContext('2d'); }
@@ -248,7 +248,8 @@ const LICHT = (() => {
     if (!(lam > .01)) return out;
     for (const l of L) { if (!l.move && !l.hinten) continue; const arr = l.hinten ? out.h : out.v, c = { lamp: (x, y, o) => arr.push([x, y, o]) }, cx = Math.round(l.x + l.w / 2), cy = Math.round(l.y + l.h / 2);
       if (l.strahl) { const S = l.strahl, dx = S.tx - cx, dy = S.ty - cy, lg = Math.hypot(dx, dy) || 1, k = (S.a === undefined ? 1 : S.a);   /* v168: Suchscheinwerfer des Mechas: Kegel zum Boden und heller Fleck */
-        KEGEL(c, cx, cy, lg, {}, '#fff0c8', { dx, dy, breite: 6, wachsen: .35, staerke: .9 * k }); c.lamp(Math.round(S.tx), Math.round(S.ty), { r: 22, color: '#fff0c8', power: 1.1 * k }); continue; }
+        const nP = Math.max(10, Math.round(lg / 3)); for (let i = 1; i <= nP; i++) { const f = i / nP; c.lamp(Math.round(cx + dx * f), Math.round(cy + dy * f), { r: Math.round(4 + lg * .2 * f), color: '#fff0c8', power: k * (1.05 - .3 * f) }); }   /* v184: schmaler Kegel – Punkte klein am Kopf, zum Boden hin nur mäßig breiter (KEGEL hat mindestens r 14) */
+        c.lamp(Math.round(S.tx), Math.round(S.ty), { r: 12, color: '#fff0c8', power: 1.1 * k }); continue; }
       if (l.laterne) c.lamp(cx, cy, { r: 18, color: W8, power: Math.min(1, .75 * lam) });   /* Handlaterne (Nachtwächter, Ruderboot): kleiner runder Schein, kein Kegel */
       else if (l.pool) { c.lamp(cx, cy, { r: 14, color: W8, power: .9 * lam }); KEGEL(c, cx, cy + 1, 18, { kegel: keg * .7 }, W8, { breite: 4, wachsen: .6 }); }
       else if (l.fire) c.lamp(cx, cy, { r: 16, color: l.c || W8, power: .9 * lam });

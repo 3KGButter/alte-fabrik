@@ -19,7 +19,7 @@ const ART = (() => {
     g: '#4a4652', h: '#6b6672', i: '#8f8a92', j: '#b5afb0', l: '#d8d2cc',                        // Stein / Stahl
     m: '#1f3a2f', n: '#2f5a3a', o: '#467a42', p: '#6a9e4c', q: '#9cc65a', r: '#c8e07a',          // Grün
     s: '#5a2232', t: '#8c3040', u: '#b8474b', v: '#e0705a', w: '#f2a77a',                        // Ziegel / Dach
-    x: '#23304f', y: '#355a7a', z: '#4f86a6', A: '#7fb4c8', B: '#c2e2e6',                        // Blau / Glas
+    x: '#23304f', y: '#355a7a', z: '#4f86a6', A: '#7fb4c8', B: '#c2e2e6', 'ß': '#c2e2e6', 'µ': '#fffaf0',   /* v185: Glanz im Fensterglas – leuchtet nachts mit */                        // Blau / Glas
     C: '#7a4a1c', D: '#c07a2a', E: '#e8a83a', F: '#f7d86a', G: '#fff3c0',                        // Gold / Licht
     H: '#f4ecdc', I: '#d9cbb3', J: '#fffaf0', K: '#6a2e5a', L: '#a3457a', M: '#d9709a', N: '#f2a8c0', // Putz / Blüten
     O: '#1f5a5a', P: '#2f8a7e', Q: '#5ab8a0', R: '#f0c09a', S: '#c88a6a',                        // Petrol / Haut
@@ -168,6 +168,20 @@ const ART = (() => {
     g.globalAlpha = 1; }
   function cachedLayer(name, h, key, draw) { let c = LCACHE[name]; if (!c) { const cv = document.createElement('canvas'); cv.width = W; cv.height = h; c = LCACHE[name] = { cv, g: cv.getContext('2d'), key: null }; }
     if (c.key !== key) { c.g.clearRect(0, 0, W, h); draw(c.g); c.key = key; } return c.cv; }
+  /* v185: Dunst als weicher Verlauf nur auf den Bergen (source-atop) – vorher 3–4 px breite Bänder über die ganze Breite, deren Oberkante als waagrechter Strich im Himmel stand */
+  function DUNST(g, y, h, a, c) { const [r, gg, b] = c, gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, `rgba(${r},${gg},${b},0)`); gr.addColorStop(1, `rgba(${r},${gg},${b},${a})`);
+    g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = gr; g.fillRect(0, y, W, h); g.restore(); }
+  /* v184: wie cachedLayer, aber ein neuer Stand wird über 2 s eingeblendet statt umzuspringen (Bergkanten und Lichtstreifen beim Wechsel Mond → Sonne, Stufen der Lichtstärke) */
+  const LFADE = {};
+  function weichLayer(g, name, h, key, sprung, draw) {   /* v185: nur Sprünge im Licht (Seite, Stärke, Mond ↔ Sonne) werden überblendet; das stetige Wandern der Tagesfarben geht direkt durch (sonst hinkt die Farbe beim Vorspulen hinterher – lila Berge) */
+    let f = LFADE[name]; const jetzt = performance.now() / 1000;
+    if (!f) { const cv = document.createElement('canvas'); cv.width = W; cv.height = h; f = LFADE[name] = { cv, g: cv.getContext('2d'), t0: -99, sp: sprung }; }
+    const c = LCACHE[name], a0 = Math.min(1, (jetzt - f.t0) / 2);
+    if (c && c.key !== null && sprung !== f.sp && !window.FORCE_SPRUNG) {   // was gerade zu sehen ist, als Ausgangsbild festhalten
+      if (a0 >= 1) f.g.clearRect(0, 0, W, h); f.g.globalAlpha = a0 >= 1 ? 1 : a0; f.g.drawImage(c.cv, 0, 0); f.g.globalAlpha = 1; f.t0 = jetzt; }
+    f.sp = sprung;
+    const cv = cachedLayer(name, h, key, draw), a = Math.min(1, (jetzt - f.t0) / 2);
+    if (a < 1) { g.drawImage(f.cv, 0, 0); g.globalAlpha = a; g.drawImage(cv, 0, 0); g.globalAlpha = 1; } else g.drawImage(cv, 0, 0); }
   const kq = (...vals) => vals.map(v => Array.isArray(v) ? v.map(Math.round).join(',') : typeof v === 'number' ? v.toFixed(3) : String(v)).join('|');
   RESTORE.push(() => { for (const n in LCACHE) LCACHE[n].key = null; });   /* nach Speicherverlust (iPad) neu zeichnen */
   function buildSprite(rows, pal) {
@@ -175,7 +189,7 @@ const ART = (() => {
     const h = rows.length, w = Math.max(...rows.map(r => r.length)), W2 = w + 2, H2 = h + 2;
     const px = new Array(W2 * H2).fill(null), win = [], fire = [];
     const hole = new Array(W2 * H2).fill(false);   // ',' = durchsichtig ohne Umriss (z. B. Lücken in Gitterwerk)
-    rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) { const ch = r[x]; if (ch === ',') { hole[(y + 1) * W2 + x + 1] = true; continue; } if (ch === '.' || ch === ' ') continue; px[(y + 1) * W2 + x + 1] = hx(pal[ch] || '#ff00ff'); if (ch === 'U' || ch === '%' || ch === '&') win.push([x + 1, y + 1]); if (ch === 'V' || ch === 'W') fire.push([x + 1, y + 1]); } });
+    rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) { const ch = r[x]; if (ch === ',') { hole[(y + 1) * W2 + x + 1] = true; continue; } if (ch === '.' || ch === ' ') continue; px[(y + 1) * W2 + x + 1] = hx(pal[ch] || '#ff00ff'); if (ch === 'U' || ch === '%' || ch === '&' || ch === 'ß' || ch === 'µ') win.push([x + 1, y + 1]); if (ch === 'V' || ch === 'W') fire.push([x + 1, y + 1]); } });
     const c = mk(W2, H2), g = c.getContext('2d'), img = g.createImageData(W2, H2), d = img.data;
     for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) {
       let col = px[y * W2 + x];
@@ -268,10 +282,11 @@ const ART = (() => {
   const sBall = (g, cx, cy, rx, ry, ramp) => { for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) { const nx = (x + .5 - cx) / rx, ny = (y + .5 - cy) / ry, d = nx * nx + ny * ny; if (d > 1) continue; let l = -nx * .55 - ny * .65 + Math.sqrt(1 - d) * .52; if (d > .8) l -= .3; g.set(x, y, tn(ramp, l, x, y)); } };
   function darken(g, x0, y0, w, h, steps) {   // Schatten (Traufe, Gesims, Sockel): Farbe innerhalb ihrer Rampe abdunkeln
     for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) { const c = g.get(x, y); if (c === '.') continue; const r = RLR.find(q => q.includes(c)); if (!r) continue; g.set(x, y, r[Math.max(0, r.indexOf(c) - steps)]); } }
+  const GLZ = ch => ch === 'B' ? 'ß' : ch === 'J' ? 'µ' : ch;   /* v185: Glanz im Fensterglas zählt als Fenster */
   function windowAt(g, x, y, w, h, frame) { // Fenster: Rahmen, Schatten oben in der Laibung, Glas mit Verlauf und Spiegelung, Fensterbank; U/%/& leuchten nachts
     frame = frame || 'b';
     g.rect(x - 1, y - 1, w + 2, h + 2, frame); g.rect(x - 1, y - 1, w + 2, 1, sh(RLR.find(q => q.includes(frame)) ? 'stone' : 'stone', 0)); g.rect(x - 1, y - 1, w + 2, 1, frame);
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { let l = .75 - j / Math.max(1, h - 1) * .55 + ((i + j) % 9 < 2 ? .45 : 0); if (j === 0) l -= .55; g.set(x + i, y + j, tn('glass', l, x + i, y + j)); }
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { let l = .75 - j / Math.max(1, h - 1) * .55 + ((i + j) % 9 < 2 ? .45 : 0); if (j === 0) l -= .55; const ch = tn('glass', l, x + i, y + j); g.set(x + i, y + j, GLZ(ch)); }   /* v185: Glanzpixel zählen als Fenster, damit nachts die ganze Scheibe leuchtet */
     if (w >= 3) for (let j = 0; j < h; j++) g.set(x + Math.floor(w / 2), y + j, frame);
     if (h >= 4) for (let i = 0; i < w; i++) g.set(x + i, y + Math.floor(h / 2), frame);
     g.rect(x - 1, y + h + 1, w + 2, 1, 'l'); // Fensterbank
@@ -364,7 +379,7 @@ const ART = (() => {
     for (let k = 0; k < 4; k++) { const x0 = 2 + k * 19;
       for (let j = 0; j < 12; j++) { const len = Math.round((j + 1) / 12 * 16);
         for (let i = 0; i < len; i++) { const xx = x0 + 16 - len + i + 2, rib = (xx % 3 === 0) ? -.25 : 0; g.set(xx, 4 + j, tn('metal', .95 - j * .035 + rib * .6 - i * .008, xx, 4 + j)); }
-        g.set(x0 + 17, 4 + j, 'T'); g.set(x0 + 18, 4 + j, tn('glass', .8 - j * .06 + ((j + k) % 5 === 1 ? .5 : 0), x0 + 18, 4 + j)); }
+        g.set(x0 + 17, 4 + j, 'T'); g.set(x0 + 18, 4 + j, GLZ(tn('glass', .8 - j * .06 + ((j + k) % 5 === 1 ? .5 : 0), x0 + 18, 4 + j))); }
       g.set(x0 + 18, 3, 'Z'); g.set(x0 + 17, 3, 'Y'); }
     for (let x = 1; x < 79; x++) { g.set(x, 16, 'T'); g.set(x, 17, x % 6 === 0 ? 'X' : 'a'); }                                 // Traufe mit Rinne
     // Wellblech-Fassade: jede Rippe rund schattiert, Verlauf nach unten, dunkler Sockelbereich
@@ -373,7 +388,7 @@ const ART = (() => {
     // Fenster: tiefer Rahmen, Schatten oben in der Laibung, Glas mit Himmelsspiegelung, Fensterbank mit Schatten darunter
     for (const x0 of [6, 22, 43, 59]) {
       sBox(g, x0 - 1, 21, x0 + 13, 29, 'metal', -.1);
-      for (let y = 22; y < 29; y++) for (let x = x0; x < x0 + 13; x++) { let l = .7 - (y - 22) * .08 + ((x - x0 + y) % 11 < 2 ? .35 : 0); if (y === 22) l -= .45; g.set(x, y, tn('glass', l, x, y)); }
+      for (let y = 22; y < 29; y++) for (let x = x0; x < x0 + 13; x++) { let l = .7 - (y - 22) * .08 + ((x - x0 + y) % 11 < 2 ? .35 : 0); if (y === 22) l -= .45; g.set(x, y, GLZ(tn('glass', l, x, y))); }
       for (let i = 3; i < 13; i += 4) g.rect(x0 + i, 22, 1, 7, 'T'); g.rect(x0, 25, 13, 1, 'T');
       for (let x = x0 - 1; x < x0 + 14; x++) { g.set(x, 30, 'l'); g.set(x, 31, tn('teal', -.4, x, 31)); }
       for (let y = 32; y < 36; y++) if ((x0 + y) % 3) g.set(x0 + 4 + (y % 2), y, 'O');                                       // Regenspur
@@ -799,26 +814,26 @@ const ART = (() => {
     }
     sc.globalAlpha = 1;
     /* v180: Licht im Hintergrund – Sonnen-/Mondkante auf der zugewandten Seite, Luftperspektive (je weiter, desto mehr Himmelsfarbe) */
-    const LQ = sunPos ? { x: Math.round(Math.max(-1, Math.min(1, (sunPos.x - W / 2) / (W * .42))) * 8) / 8, c: sunPos.c, s: Math.round(Math.min(1, .35 + (1 - Math.sin(Math.max(0, Math.min(1, (t - .15) / .67)) * Math.PI)) * .9) * 4) / 4 } : moonPos ? { x: Math.round(Math.max(-1, Math.min(1, (moonPos.x - W / 2) / (W * .42))) * 8) / 8, c: hx('#c8d2ff'), s: Math.round(n * .5 * 4) / 4 } : null;
-    sc.drawImage(cachedLayer('land' + hz, hz + 2, kq(k.far, k.bot, k.near, k.tree, k.top, n) + (LQ ? '|' + LQ.x + ',' + LQ.s + ',' + LQ.c.join('.') : ''), sc => {   /* Berge, Dunst und Wald: ändern sich nur mit den Tagesfarben */
+    const LQ = sunPos ? { x: Math.round(Math.max(-1, Math.min(1, (sunPos.x - W / 2) / (W * .42))) * 8) / 8, c: sunPos.c, s: Math.round(Math.min(1, .35 + (1 - Math.sin(Math.max(0, Math.min(1, (t - .15) / .67)) * Math.PI)) * .9) * Math.min(1, (1 - n) * 1.4) * 8) / 8 } : moonPos ? { x: Math.round(Math.max(-1, Math.min(1, (moonPos.x - W / 2) / (W * .42))) * 8) / 8, c: hx('#c8d2ff'), s: Math.round(n * .5 * 8) / 8 } : null;   /* v184: Sonnenkante blendet mit dem Tageslicht ein (vorher sofort volle Stärke) */
+    weichLayer(sc, 'land' + hz, hz + 2, kq(k.far, k.bot, k.near, k.tree, k.top, n) + (LQ ? '|' + LQ.x + ',' + LQ.s + ',' + LQ.c.join('.') : ''), LQ ? LQ.x + ',' + LQ.s + ',' + (LQ.c[2] > 220 ? 'm' : 's') : '-', sc => {   /* Berge, Dunst und Wald: ändern sich nur mit den Tagesfarben */
     const kante = (c, f) => LQ ? rgb(mix(c, LQ.c, Math.min(.85, LQ.s * f))) : null, seite = x => LQ ? (LQ.x === 0 ? -1e-3 : LQ.x) : -1;   /* v180: Lichtrichtung für den ganzen Hintergrund gleich und stufenlos (morgens von links, abends von rechts) – die Sonne ist so weit weg, dass jeder Kamm dasselbe Licht bekommt; kein Umspringen an einzelnen Bergen */
     const fA = mix(k.far, k.bot, .42), faB = rgb(fA), faL = rgb(mix(fA, k.bot, .25)), fsn = rgb(mix(fA, hx('#ffffff'), .25)), nA = mix(k.near, k.bot, .2), neB = rgb(nA), neL = rgb(mix(nA, k.bot, .18)), ne3 = rgb(mix(nA, k.bot, .3));
     const sl = (a, x) => a[Math.min(W - 1, x + 2)] - a[Math.max(0, x - 2)];
     const fK = kante(fA, .55), nK = kante(nA, .6), fK2 = kante(fA, .28), nK2 = kante(nA, .3);   /* abgewandte Seite: schwächere Kante statt Lücke */
     const sl4 = (h, x) => h[Math.min(W - 1, x + 4)] - h[Math.max(0, x - 4)];
     for (let x = 0; x < W; x++) { R(sc, x, farH[x], 1, hz - farH[x], faB); const f = LQ ? sl4(farH, x) * seite(x) : -sl4(farH, x), zu = f > .4; if (f > 0) { sc.globalAlpha = Math.min(1, f / 2.5); R(sc, x, farH[x], 1, 6, faL); sc.globalAlpha = 1; }   /* Lichtseite weich einblenden statt an/aus */ if (farH[x] < 62) R(sc, x, farH[x], 1, 2, fsn); if (fK) R(sc, x, farH[x], 1, f > 1 ? 2 : 1, f > -.5 ? fK : fK2); }   /* Kante durchgehend, auch auf flachen Stücken; nur abgewandte Steilhänge bleiben dunkel */
-    for (let i = 0; i < 6; i++) { sc.globalAlpha = .07 * (i + 1); R(sc, 0, hz - 34 + i * 4, W, 4, rgb(k.bot)); } sc.globalAlpha = 1;
+    DUNST(sc, hz - 34, 24, .42, k.bot);
     for (let x = 0; x < W; x++) { R(sc, x, nearH[x], 1, hz - nearH[x], neB); const f = LQ ? sl4(nearH, x) * seite(x) : -sl4(nearH, x), zu = f > .4; if (f > 0) { sc.globalAlpha = Math.min(1, f / 2.5); R(sc, x, nearH[x], 1, 3, neL); sc.globalAlpha = 1; } R(sc, x, nearH[x], 1, 1, nK ? (f > -.5 ? nK : nK2) : ne3); }
-    for (let i = 0; i < 4; i++) { sc.globalAlpha = .06 * (i + 1); R(sc, 0, hz - 16 + i * 3, W, 3, rgb(k.bot)); } sc.globalAlpha = 1;
+    DUNST(sc, hz - 16, 12, .24, k.bot);
     const tree = (tr, base, cBody, cLight, cRim) => { const tp = base - tr.h, sd = Math.sign(seite(tr.x)) || 1; for (let i = 0; i < tr.h; i++) { const w = Math.floor(i * .36) + (i % 3 === 2 ? 1 : 0); R(sc, tr.x - w, tp + i, 2 * w + 1, 1, cBody); if (w > 0) R(sc, tr.x + sd * w, tp + i, 1, 1, cLight); if (cRim && (w > 0 || i < 2) && i % 3 !== 1) R(sc, tr.x + sd * w, tp + i, 1, 1, cRim); } R(sc, tr.x, base - 1, 1, 2, cBody); };
     const fC = mix(mix(k.near, k.tree, .45), k.bot, .12), fB = rgb(fC), fL = rgb(mix(fC, k.bot, .25)), fR = kante(fC, .45);
     for (const tr of forestFar) tree(tr, hz - 3, fB, fL, fR);
-    for (let i = 0; i < 3; i++) { sc.globalAlpha = .08 * (i + 1); R(sc, 0, hz - 10 + i * 3, W, 3, rgb(k.bot)); } sc.globalAlpha = 1;
+    DUNST(sc, hz - 10, 9, .24, k.bot);
     const aut = [mix(hx('#9a5a22'), k.tree, .35 + n * .5), mix(hx('#b8862e'), k.tree, .35 + n * .5)];
     const roundT = (tr, base, cBody, cLight, cDark, cRim) => { const r = Math.max(4, Math.round(tr.h / 3.2)), cy = base - r - 3, sd = Math.sign(seite(tr.x)) || 1; disc(sc, tr.x, cy + 1, r, cDark); disc(sc, tr.x + sd, cy, r - 1, cBody); disc(sc, tr.x + 2 * sd, cy - 2, Math.max(1, r - 3), cLight); disc(sc, tr.x - sd * (r - 2), cy + 1, Math.max(1, r - 3), cBody); if (cRim) for (let a = -2.2; a <= -.6; a += .25) { const ax = Math.round(tr.x + sd * Math.cos(a + (sd < 0 ? Math.PI * .35 : -Math.PI * .35)) * (r - 1)), ay = Math.round(cy + Math.sin(a) * (r - 1)); R(sc, ax, ay, 1, 1, cRim); } R(sc, tr.x, base - 4, 1, 5, cDark); };
     for (const tr of forestNear) { const c = mix(tr.a ? aut[tr.a - 1] : k.tree, k.bot, .1 + .12 * (1 - n)), cr = kante(c, .5); if (tr.round) roundT(tr, hz + 1, rgb(c), rgb(mix(c, k.bot, .22)), rgb(mix(c, k.top, .25)), cr); else tree(tr, hz + 1, rgb(c), rgb(mix(c, k.bot, .22)), cr); }
     R(sc, 0, hz - 2, W, 3, rgb(k.tree));
-    }), 0, 0);
+    });
     // Vögel
     if (n < .6) for (const b of birds) { const x = ((b.x + time * b.v) % (W + 20)) - 10, y = b.y + Math.sin(time * .7 + b.p) * 4, up = Math.sin(time * 9 + b.p) > 0; sc.fillStyle = rgb(mix(hx('#3e2731'), k.bot, .3)); if (up) { R(sc, x - 2, y - 1, 1, 1, sc.fillStyle); R(sc, x + 2, y - 1, 1, 1, sc.fillStyle); } R(sc, x - 1, y, 1, 1, sc.fillStyle); R(sc, x + 1, y, 1, 1, sc.fillStyle); R(sc, x, y + (up ? 0 : 1), 1, 1, sc.fillStyle); }
     return { sunPos, moonPos };
