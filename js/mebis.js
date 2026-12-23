@@ -319,12 +319,12 @@ const MEBIS = (() => {
   }
   function an(root, apiFn, nachher) { wurzel = root; api = apiFn; nachImport = nachher;
     if (WARTET && !wartetFertig) { wartetFertig = 1; const t = WARTET; WARTET = null; setTimeout(() => exportEinlesen(t).catch(err => meldung('Bericht aus Mebis nicht lesbar', 'Bitte wie bisher in Mebis herunterladen und über „Mebis-Berichte (CSV) einlesen“ wählen.<br><span class="lmklein">' + esc(err.message || err) + '</span>')), 600); } }
-  /* v186: Lesezeichen für Mebis. Läuft in Mebis (dort ist man angemeldet), holt den Bericht „Aktivitätsabschluss“ des offenen Kurses als CSV
+  /* v187: Mebis läuft unter lernplattform.bycs.de – Adresse mit „mebis“ ODER „bycs“ zählt. v186: Lesezeichen für Mebis. Läuft in Mebis (dort ist man angemeldet), holt den Bericht „Aktivitätsabschluss“ des offenen Kurses als CSV
      und öffnet damit diesen Leitstand. Kein Passwort, nichts wird gespeichert, Namen bleiben auf dem Gerät. */
   function knopfCode() {
     const ziel = location.origin + location.pathname;
     const js = `(async()=>{try{const Z=${JSON.stringify(ziel)},q=new URLSearchParams(location.search),m=document.body.className.match(/\\bcourse-(\\d+)\\b/),id=(m&&m[1]!=='1'?m[1]:0)||q.get('course')||(/course\\/view/.test(location.pathname)?q.get('id'):0);`
-      + `if(!/mebis/.test(location.host)||!id)return alert('Bitte zuerst in Mebis den Kurs öffnen, dann das Lesezeichen antippen.');`
+      + `if(!/mebis|bycs/.test(location.host)||!id)return alert('Bitte zuerst in Mebis den Kurs öffnen, dann das Lesezeichen antippen.');`
       + `const r=await fetch('/report/progress/index.php?course='+id+'&format=csv',{credentials:'same-origin'}),t=await r.text();`
       + `if(!r.ok||!/mail/i.test(t.split('\\n')[0]))return alert('Mebis hat den Bericht nicht geliefert. Bitte wie bisher von Hand herunterladen.');`
       + `let d;if(window.CompressionStream){const b=new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));d='z'+btoa(s)}`

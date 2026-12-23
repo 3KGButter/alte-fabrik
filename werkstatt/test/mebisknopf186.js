@@ -5,7 +5,7 @@ const CSV = '\ufeffNachname Vorname,E-Mail-Adresse,Aufgabe 1,Aufgabe 2\n' + NAME
 (async () => { const { srv, url } = await T.start();
   const ms = http.createServer((q, s) => { if (q.url.startsWith('/report/progress/index.php?course=7&format=csv')) { s.writeHead(200, { 'Content-Type': 'text/csv' }); return s.end(CSV); }
     s.writeHead(200, { 'Content-Type': 'text/html' }); s.end('<!doctype html><body class="path-course course-7">Kurs</body>'); }).listen(0);
-  const mUrl = `http://mebis.localhost:${ms.address().port}/course/view.php?id=7`;
+  const mUrl = `http://lernplattform.bycs.localhost:${ms.address().port}/course/view.php?id=7`;
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1180, height: 820 } }); const errs = []; p.on('pageerror', e => errs.push(e.message)); const fail = m => { console.log('FEHLER', m); process.exitCode = 1; };
   await p.goto(url); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('altefabrik_tut', '1'); });
   const code = await p.evaluate(async namen => { const M = MEBIS._test, w = 'testwort1', pr = await M.pruefwert(w), liste = []; const tags = ['Hebelheld', 'Zahnrad', 'Funke'];
