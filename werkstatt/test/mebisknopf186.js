@@ -8,14 +8,15 @@ const CSV = '\ufeffNachname Vorname,E-Mail-Adresse,Aufgabe 1,Aufgabe 2\n' + NAME
     if (u.pathname === '/report/progress/index.php') { s.writeHead(200, { 'Content-Type': 'text/html' }); return s.end('<!doctype html><body class="course-7"><form method="get" action="http://' + q.headers.host + '/report/progress/index.php"><input type="hidden" name="course" value="7"><input type="hidden" name="sesskey" value="abc"><label>Tabellendaten herunterladen als <select name="dataformat"><option value="csv">CSV</option><option value="excel">Excel</option></select></label><button type="submit">Herunterladen</button></form></body>'); }
     s.writeHead(200, { 'Content-Type': 'text/html' }); s.end('<!doctype html><body class="path-course course-7">Kurs</body>'); }).listen(0);
   const mUrl = `http://lernplattform.bycs.localhost:${ms.address().port}/course/view.php?id=7`;
-  const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1180, height: 820 } }); const errs = []; p.on('pageerror', e => errs.push(e.message)); const fail = m => { console.log('FEHLER', m); process.exitCode = 1; };
+  const b = await chromium.launch(); let p = await b.newPage({ viewport: { width: 1180, height: 820 } }); const errs = []; p.on('pageerror', e => errs.push(e.message)); const fail = m => { console.log('FEHLER', m); process.exitCode = 1; };
   await p.goto(url); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('altefabrik_tut', '1'); });
   const code = await p.evaluate(async namen => { const M = MEBIS._test, w = 'testwort1', pr = await M.pruefwert(w), liste = []; const tags = ['Hebelheld', 'Zahnrad', 'Funke'];
     for (let i = 0; i < namen.length; i++) liste.push({ f: await M.finger(w, namen[i]), t: tags[i], k: '11T' });
     await MockServer.call({ tag: 'leitstand', pin: '1', action: 'mebisKlassen', pruef: pr, liste }); localStorage.setItem('altefabrik_mebisWort', w); return M.knopfCode(); }, NAMEN);
   if (!code.startsWith('javascript:')) fail('kein Lesezeichen-Code'); require('fs').writeFileSync('/tmp/knopf.js', code.slice(11));
-  await p.goto(mUrl); await Promise.all([p.waitForURL(u => u.href.startsWith(url) || u.toString().startsWith(url), { timeout: 10000 }), p.evaluate(c => { eval(c.slice(11)); }, code)]);
-  await p.waitForTimeout(500);
+  await p.goto(mUrl); const tab = p.context().waitForEvent('page'); await p.evaluate(c => { eval(c.slice(11)); }, code);
+  const mp = p; p = await tab; p.on('pageerror', e => errs.push(e.message)); await p.waitForURL(u => u.toString().startsWith(url), { timeout: 10000 }); await p.waitForTimeout(800);
+  if (!mp.url().includes('course/view.php')) fail('Mebis-Tab wurde verändert: ' + mp.url());
   const adr = p.url(); if (adr.includes('#') || adr.includes('mebis=')) fail('Adresse nicht gesäubert: ' + adr.slice(0, 80));
   await p.fill('#inTag', 'leitstand'); await p.fill('#inPin', '1'); await p.click('#btnLogin');
   await p.waitForSelector('.lmodal', { timeout: 15000 }).catch(() => fail('kein Dialog'));
