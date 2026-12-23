@@ -3,7 +3,9 @@ const { chromium } = require('playwright'); const http = require('http'); const 
 const NAMEN = ['Anna Test', 'Bernd Probe', 'Carla Muster'];
 const CSV = '\ufeffNachname Vorname,E-Mail-Adresse,Aufgabe 1,Aufgabe 2\n' + NAMEN.map((n, i) => `${n},x${i}@schule.de,Abgeschlossen,${i % 2 ? 'Abgeschlossen' : 'Nicht abgeschlossen'}`).join('\n') + '\n';
 (async () => { const { srv, url } = await T.start();
-  const ms = http.createServer((q, s) => { if (q.url.startsWith('/report/progress/index.php?course=7&format=csv')) { s.writeHead(200, { 'Content-Type': 'text/csv' }); return s.end(CSV); }
+  const ms = http.createServer((q, s) => { const u = new URL(q.url, 'http://x');   // wie ByCS: Berichtsseite mit Formular „Tabellendaten herunterladen als“, CSV nur über das Formular
+    if (u.pathname === '/report/progress/index.php' && u.searchParams.get('dataformat') === 'csv' && u.searchParams.get('course') === '7' && u.searchParams.get('sesskey') === 'abc') { s.writeHead(200, { 'Content-Type': 'text/csv' }); return s.end(CSV); }
+    if (u.pathname === '/report/progress/index.php') { s.writeHead(200, { 'Content-Type': 'text/html' }); return s.end('<!doctype html><body class="course-7"><form method="get" action="http://' + q.headers.host + '/report/progress/index.php"><input type="hidden" name="course" value="7"><input type="hidden" name="sesskey" value="abc"><label>Tabellendaten herunterladen als <select name="dataformat"><option value="csv">CSV</option><option value="excel">Excel</option></select></label><button type="submit">Herunterladen</button></form></body>'); }
     s.writeHead(200, { 'Content-Type': 'text/html' }); s.end('<!doctype html><body class="path-course course-7">Kurs</body>'); }).listen(0);
   const mUrl = `http://lernplattform.bycs.localhost:${ms.address().port}/course/view.php?id=7`;
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1180, height: 820 } }); const errs = []; p.on('pageerror', e => errs.push(e.message)); const fail = m => { console.log('FEHLER', m); process.exitCode = 1; };
@@ -12,7 +14,7 @@ const CSV = '\ufeffNachname Vorname,E-Mail-Adresse,Aufgabe 1,Aufgabe 2\n' + NAME
     for (let i = 0; i < namen.length; i++) liste.push({ f: await M.finger(w, namen[i]), t: tags[i], k: '11T' });
     await MockServer.call({ tag: 'leitstand', pin: '1', action: 'mebisKlassen', pruef: pr, liste }); localStorage.setItem('altefabrik_mebisWort', w); return M.knopfCode(); }, NAMEN);
   if (!code.startsWith('javascript:')) fail('kein Lesezeichen-Code'); require('fs').writeFileSync('/tmp/knopf.js', code.slice(11));
-  await p.goto(mUrl); await Promise.all([p.waitForURL(u => u.href.startsWith(url) || u.toString().startsWith(url), { timeout: 10000 }), p.evaluate(c => eval(c.slice(11)), code)]);
+  await p.goto(mUrl); await Promise.all([p.waitForURL(u => u.href.startsWith(url) || u.toString().startsWith(url), { timeout: 10000 }), p.evaluate(c => { eval(c.slice(11)); }, code)]);
   await p.waitForTimeout(500);
   const adr = p.url(); if (adr.includes('#') || adr.includes('mebis=')) fail('Adresse nicht gesäubert: ' + adr.slice(0, 80));
   await p.fill('#inTag', 'leitstand'); await p.fill('#inPin', '1'); await p.click('#btnLogin');
