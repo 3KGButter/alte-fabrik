@@ -14,7 +14,9 @@ const CSV = '\ufeffNachname Vorname,E-Mail-Adresse,Aufgabe 1,Aufgabe 2\n' + NAME
     for (let i = 0; i < namen.length; i++) liste.push({ f: await M.finger(w, namen[i]), t: tags[i], k: '11T' });
     await MockServer.call({ tag: 'leitstand', pin: '1', action: 'mebisKlassen', pruef: pr, liste }); localStorage.setItem('altefabrik_mebisWort', w); return M.knopfCode(); }, NAMEN);
   if (!code.startsWith('javascript:')) fail('kein Lesezeichen-Code'); require('fs').writeFileSync('/tmp/knopf.js', code.slice(11));
-  await p.goto(mUrl); const tab = p.context().waitForEvent('page'); await p.evaluate(c => { eval(c.slice(11)); }, code);
+  await p.goto(mUrl); const BLOCK = process.env.BLOCK === '1'; if (BLOCK) await p.evaluate(() => { window.open = () => null; });
+  const tab = p.context().waitForEvent('page'); await p.evaluate(c => { eval(c.slice(11)); }, code);
+  if (BLOCK) { await p.waitForSelector('a[target=_blank]', { timeout: 10000 }); if (!p.url().includes('course/view.php')) fail('Seite verlassen'); await p.click('a[target=_blank]'); }
   const mp = p; p = await tab; p.on('pageerror', e => errs.push(e.message)); await p.waitForURL(u => u.toString().startsWith(url), { timeout: 10000 }); await p.waitForTimeout(800);
   if (!mp.url().includes('course/view.php')) fail('Mebis-Tab wurde verändert: ' + mp.url());
   const adr = p.url(); if (adr.includes('#') || adr.includes('mebis=')) fail('Adresse nicht gesäubert: ' + adr.slice(0, 80));
