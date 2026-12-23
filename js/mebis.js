@@ -326,8 +326,13 @@ const MEBIS = (() => {
     const ziel = location.origin + location.pathname;
     const js = `(async()=>{try{const Z=${JSON.stringify(ziel)},q=new URLSearchParams(location.search),m=document.body.className.match(/\\bcourse-(\\d+)\\b/),id=(m&&m[1]!=='1'?m[1]:0)||q.get('course')||(/course\\/view/.test(location.pathname)?q.get('id'):0)||'${KURS}';`
       + `if(!/mebis|bycs/.test(location.host)||!id)return alert('Bitte zuerst in Mebis den Kurs öffnen, dann das Lesezeichen antippen.');`
-      + `const r=await fetch('/report/progress/index.php?course='+id+'&format=csv',{credentials:'same-origin'}),t=await r.text();`
-      + `if(!r.ok||!/mail/i.test(t.split('\\n')[0]))return alert('Mebis hat den Bericht nicht geliefert. Bitte wie bisher von Hand herunterladen.');`
+      /* v188: Download-Formular der Berichtsseite nachbauen (ByCS: Auswahl „Tabellendaten herunterladen als“ + Knopf), statt eine Adresse zu raten */
+      + `const P=location.origin+'/report/progress/index.php',o={credentials:'same-origin'},doc=new DOMParser().parseFromString(await (await fetch(P+'?course='+id,o)).text(),'text/html'),`
+      + `sel=[...doc.querySelectorAll('select')].find(x=>[...x.options].some(y=>/^csv$/i.test(y.value))),f=sel&&sel.closest('form');let r;`
+      + `if(f){const p=new URLSearchParams();f.querySelectorAll('input[name],select[name]').forEach(e=>{if(e===sel)p.set(e.name,[...sel.options].find(y=>/^csv$/i.test(y.value)).value);else if(!/submit|button|file/.test(e.type)&&!(/checkbox|radio/.test(e.type)&&!e.checked))p.append(e.name,e.value)});`
+      + `const u=new URL(f.getAttribute('action')||P,P);if(/post/i.test(f.getAttribute('method')||''))r=await fetch(u,Object.assign({method:'POST',body:p},o));else{p.forEach((v,k)=>u.searchParams.set(k,v));r=await fetch(u,o)}}`
+      + `else r=await fetch(P+'?course='+id+'&format=csv',o);const t=await r.text();`
+      + `if(!r.ok||!/mail/i.test(t.split('\\n')[0]))return alert('Mebis hat den Bericht nicht geliefert (Status '+r.status+', '+(r.headers.get('content-type')||'?').split(';')[0]+', '+(f?'Formular gefunden':'kein Formular')+'). Bitte wie bisher von Hand herunterladen und Claude diese Meldung schicken.');`
       + `let d;if(window.CompressionStream){const b=new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));d='z'+btoa(s)}`
       + `else{const b=new TextEncoder().encode(t);let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));d='t'+btoa(s)}`
       + `location.href=Z+'#mebis='+encodeURIComponent(d)}catch(e){alert('Mebis-Lesezeichen: '+e.message)}})()`;
