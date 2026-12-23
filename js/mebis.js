@@ -312,7 +312,7 @@ const MEBIS = (() => {
   function menue(knopf) {
     const offen = document.querySelector('.lmenue'); if (offen) { offen.remove(); return; }
     const m = document.createElement('div'); m.className = 'lmenue'; m.setAttribute('role', 'menu');
-    m.innerHTML = `<button role="menuitem" data-m="export">Mebis-Berichte (CSV) einlesen</button><button role="menuitem" data-m="knopf">Mebis-Knopf einrichten</button><button role="menuitem" data-m="klassen">Klassen einlesen</button><button role="menuitem" data-m="klasse">Klasse bearbeiten</button><button role="menuitem" data-m="regeln">Spielregeln</button><button role="menuitem" data-m="xp">XP-Berechnung</button><button role="menuitem" data-m="wort">Schlüsselwort anzeigen</button><button role="menuitem" data-m="wortneu">Schlüsselwort neu festlegen</button>`;
+    m.innerHTML = `<button role="menuitem" data-m="export">Mebis-Berichte (CSV) einlesen</button><button role="menuitem" data-m="knopf">Mebis-Lesezeichen einrichten</button><button role="menuitem" data-m="klassen">Klassen einlesen</button><button role="menuitem" data-m="klasse">Klasse bearbeiten</button><button role="menuitem" data-m="regeln">Spielregeln</button><button role="menuitem" data-m="xp">XP-Berechnung</button><button role="menuitem" data-m="wort">Schlüsselwort anzeigen</button><button role="menuitem" data-m="wortneu">Schlüsselwort neu festlegen</button>`;
     const r = knopf.getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px'; m.style.right = Math.max(6, innerWidth - r.right) + 'px';
     m.onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; m.remove(); ({ export: exportEinlesen, klassen: klassenEinlesen, regeln: async () => spielregeln(), klasse: async () => klasseBearbeiten(window.LEIT_DATEN && window.LEIT_DATEN(), window.LEIT_KLASSE && window.LEIT_KLASSE()), xp: xpBerechnung, knopf: knopfEinrichten, wort: schluesselAnzeigen, wortneu: schluesselNeu })[b.dataset.m]().catch(err => meldung('Fehler', esc(err.message || err))); };
     document.body.appendChild(m); setTimeout(() => document.addEventListener('pointerdown', function weg(e) { if (!m.contains(e.target) && e.target !== knopf && !knopf.contains(e.target)) { m.remove(); document.removeEventListener('pointerdown', weg); } }), 0);
@@ -324,17 +324,17 @@ const MEBIS = (() => {
   function knopfCode() {
     const ziel = location.origin + location.pathname;
     const js = `(async()=>{try{const Z=${JSON.stringify(ziel)},q=new URLSearchParams(location.search),m=document.body.className.match(/\\bcourse-(\\d+)\\b/),id=(m&&m[1]!=='1'?m[1]:0)||q.get('course')||(/course\\/view/.test(location.pathname)?q.get('id'):0);`
-      + `if(!/mebis/.test(location.host)||!id)return alert('Bitte zuerst in Mebis den Kurs öffnen, dann den Knopf antippen.');`
+      + `if(!/mebis/.test(location.host)||!id)return alert('Bitte zuerst in Mebis den Kurs öffnen, dann das Lesezeichen antippen.');`
       + `const r=await fetch('/report/progress/index.php?course='+id+'&format=csv',{credentials:'same-origin'}),t=await r.text();`
       + `if(!r.ok||!/mail/i.test(t.split('\\n')[0]))return alert('Mebis hat den Bericht nicht geliefert. Bitte wie bisher von Hand herunterladen.');`
       + `let d;if(window.CompressionStream){const b=new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));d='z'+btoa(s)}`
       + `else{const b=new TextEncoder().encode(t);let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));d='t'+btoa(s)}`
-      + `location.href=Z+'#mebis='+encodeURIComponent(d)}catch(e){alert('Mebis-Knopf: '+e.message)}})()`;
+      + `location.href=Z+'#mebis='+encodeURIComponent(d)}catch(e){alert('Mebis-Lesezeichen: '+e.message)}})()`;
     return 'javascript:' + js;
   }
   async function knopfEinrichten() {
     const code = knopfCode();
-    const d = dialog(`<h3>Mebis-Knopf einrichten</h3>
+    const d = dialog(`<h3>Mebis-Lesezeichen einrichten</h3>
       <p>Ein Lesezeichen, das du in Mebis antippst. Es holt den Bericht „Aktivitätsabschluss“ des offenen Kurses und öffnet damit diesen Leitstand. Danach geht es weiter wie beim Einlesen einer Datei.</p>
       <p><b>Am Rechner:</b> diesen Knopf in die Lesezeichenleiste ziehen:</p><p style="text-align:center"><a class="lmbtn gold" id="kLink" draggable="true" style="display:inline-block;white-space:nowrap;text-decoration:none">→ Alte Fabrik</a></p>
       <p><b>Auf dem iPad (Safari):</b></p>
