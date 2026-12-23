@@ -11,3 +11,4 @@
 - Ablauf ab 15.12. (Wunsch des Nutzers): Zwischenstände immer in den GitHub-Zweig „arbeit“ sichern (Spielordner + werkstatt/ mit Werkzeugen, Tests, art_stapler).
   Live (main) erst nach seinem „Go“. Beim Einbau in main den Ordner werkstatt/ weglassen.
 - 15.12.: v185 live (main c5af9da). Code.gs unverändert (v183).
+- 23.12.: v186 im Zweig arbeit: Mebis-Knopf (Lesezeichen in Mebis holt Bericht Aktivitätsabschluss, Übergabe im #-Teil, Test test/mebisknopf186.js). Noch nicht live.

@@ -4,6 +4,13 @@
    Datenschutz: Namen verlassen das Gerät nicht. Zum Server gehen nur Fingerabdrücke (HMAC-SHA-256 aus Name und Schlüsselwort),
    Gamertags und die Häkchen. Das Schlüsselwort kennt nur die Lehrkraft; es bleibt in diesem Browser gespeichert. */
 const MEBIS = (() => {
+  /* v186: Mebis-Knopf (Lesezeichen in Mebis) bringt den Bericht „Aktivitätsabschluss“ im #-Teil der Adresse mit.
+     Der #-Teil geht nie an einen Server (auch nicht an GitHub); er wird sofort aus der Adresse und dem Verlauf entfernt. */
+  let WARTET = null, wartetFertig = null;
+  (() => { try { const h = location.hash; if (h.indexOf('#mebis=') !== 0) return; history.replaceState(null, '', location.pathname + location.search);
+      const d = decodeURIComponent(h.slice(7)), roh = atob(d.slice(1)), bytes = Uint8Array.from(roh, c => c.charCodeAt(0));
+      WARTET = d[0] === 'z' ? new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text() : Promise.resolve(new TextDecoder().decode(bytes));
+      WARTET.catch(() => {}); } catch (e) { WARTET = Promise.reject(e); WARTET.catch(() => {}); } })();
   const KEY = 'altefabrik_mebisWort', enc = new TextEncoder();
   const norm = s => String(s || '').normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase();
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -101,10 +108,10 @@ const MEBIS = (() => {
   }
 
   /* ---------- Mebis-Export einlesen ---------- */
-  async function exportEinlesen() {
-    const f = await datei('.csv,text/csv,text/comma-separated-values'); if (!f) return;
-    warten('Datei wird gelesen …');
-    let rows; try { rows = csv(await f.text()); } catch (e) { return meldung('Datei nicht lesbar', 'Bitte den Bericht „Aktivitätsabschluss“ in Mebis als CSV herunterladen.'); }
+  async function exportEinlesen(text) {
+    let f = null; if (text === undefined) { f = await datei('.csv,text/csv,text/comma-separated-values'); if (!f) return; }
+    warten(f ? 'Datei wird gelesen …' : 'Bericht aus Mebis wird gelesen …');
+    let rows; try { rows = csv(f ? await f.text() : await text); } catch (e) { return meldung('Datei nicht lesbar', 'Bitte den Bericht „Aktivitätsabschluss“ in Mebis als CSV herunterladen.'); }
     if (rows.length < 2 || !/mail/i.test(rows[0][1] || '')) return meldung('Unerwartete Datei', 'Das sieht nicht wie der Mebis-Bericht „Aktivitätsabschluss“ aus (Spalte B sollte „E-Mail-Adresse“ heißen).');
     const info = await api({ action: 'mebisInfo' }); if (!info || !info.ok) return meldung('Keine Verbindung', (info && info.error) || 'Der Server antwortet nicht.');
     if (!info.liste.length) return meldung('Noch keine Klassen', 'Bitte zuerst einmal „Klassen einlesen“ (Schuljahresbeginn).');
@@ -305,11 +312,44 @@ const MEBIS = (() => {
   function menue(knopf) {
     const offen = document.querySelector('.lmenue'); if (offen) { offen.remove(); return; }
     const m = document.createElement('div'); m.className = 'lmenue'; m.setAttribute('role', 'menu');
-    m.innerHTML = `<button role="menuitem" data-m="export">Mebis-Berichte (CSV) einlesen</button><button role="menuitem" data-m="klassen">Klassen einlesen</button><button role="menuitem" data-m="klasse">Klasse bearbeiten</button><button role="menuitem" data-m="regeln">Spielregeln</button><button role="menuitem" data-m="xp">XP-Berechnung</button><button role="menuitem" data-m="wort">Schlüsselwort anzeigen</button><button role="menuitem" data-m="wortneu">Schlüsselwort neu festlegen</button>`;
+    m.innerHTML = `<button role="menuitem" data-m="export">Mebis-Berichte (CSV) einlesen</button><button role="menuitem" data-m="knopf">Mebis-Knopf einrichten</button><button role="menuitem" data-m="klassen">Klassen einlesen</button><button role="menuitem" data-m="klasse">Klasse bearbeiten</button><button role="menuitem" data-m="regeln">Spielregeln</button><button role="menuitem" data-m="xp">XP-Berechnung</button><button role="menuitem" data-m="wort">Schlüsselwort anzeigen</button><button role="menuitem" data-m="wortneu">Schlüsselwort neu festlegen</button>`;
     const r = knopf.getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px'; m.style.right = Math.max(6, innerWidth - r.right) + 'px';
-    m.onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; m.remove(); ({ export: exportEinlesen, klassen: klassenEinlesen, regeln: async () => spielregeln(), klasse: async () => klasseBearbeiten(window.LEIT_DATEN && window.LEIT_DATEN(), window.LEIT_KLASSE && window.LEIT_KLASSE()), xp: xpBerechnung, wort: schluesselAnzeigen, wortneu: schluesselNeu })[b.dataset.m]().catch(err => meldung('Fehler', esc(err.message || err))); };
+    m.onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; m.remove(); ({ export: exportEinlesen, klassen: klassenEinlesen, regeln: async () => spielregeln(), klasse: async () => klasseBearbeiten(window.LEIT_DATEN && window.LEIT_DATEN(), window.LEIT_KLASSE && window.LEIT_KLASSE()), xp: xpBerechnung, knopf: knopfEinrichten, wort: schluesselAnzeigen, wortneu: schluesselNeu })[b.dataset.m]().catch(err => meldung('Fehler', esc(err.message || err))); };
     document.body.appendChild(m); setTimeout(() => document.addEventListener('pointerdown', function weg(e) { if (!m.contains(e.target) && e.target !== knopf && !knopf.contains(e.target)) { m.remove(); document.removeEventListener('pointerdown', weg); } }), 0);
   }
-  function an(root, apiFn, nachher) { wurzel = root; api = apiFn; nachImport = nachher; }
-  return { an, menue, schueler, spielregeln, klasseBearbeiten, _test: { csv, finger, pruefwert, xlsxBlatt, norm } };
+  function an(root, apiFn, nachher) { wurzel = root; api = apiFn; nachImport = nachher;
+    if (WARTET && !wartetFertig) { wartetFertig = 1; const t = WARTET; WARTET = null; setTimeout(() => exportEinlesen(t).catch(err => meldung('Bericht aus Mebis nicht lesbar', 'Bitte wie bisher in Mebis herunterladen und über „Mebis-Berichte (CSV) einlesen“ wählen.<br><span class="lmklein">' + esc(err.message || err) + '</span>')), 600); } }
+  /* v186: Lesezeichen für Mebis. Läuft in Mebis (dort ist man angemeldet), holt den Bericht „Aktivitätsabschluss“ des offenen Kurses als CSV
+     und öffnet damit diesen Leitstand. Kein Passwort, nichts wird gespeichert, Namen bleiben auf dem Gerät. */
+  function knopfCode() {
+    const ziel = location.origin + location.pathname;
+    const js = `(async()=>{try{const Z=${JSON.stringify(ziel)},q=new URLSearchParams(location.search),m=document.body.className.match(/\\bcourse-(\\d+)\\b/),id=(m&&m[1]!=='1'?m[1]:0)||q.get('course')||(/course\\/view/.test(location.pathname)?q.get('id'):0);`
+      + `if(!/mebis/.test(location.host)||!id)return alert('Bitte zuerst in Mebis den Kurs öffnen, dann den Knopf antippen.');`
+      + `const r=await fetch('/report/progress/index.php?course='+id+'&format=csv',{credentials:'same-origin'}),t=await r.text();`
+      + `if(!r.ok||!/mail/i.test(t.split('\\n')[0]))return alert('Mebis hat den Bericht nicht geliefert. Bitte wie bisher von Hand herunterladen.');`
+      + `let d;if(window.CompressionStream){const b=new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));d='z'+btoa(s)}`
+      + `else{const b=new TextEncoder().encode(t);let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));d='t'+btoa(s)}`
+      + `location.href=Z+'#mebis='+encodeURIComponent(d)}catch(e){alert('Mebis-Knopf: '+e.message)}})()`;
+    return 'javascript:' + js;
+  }
+  async function knopfEinrichten() {
+    const code = knopfCode();
+    const d = dialog(`<h3>Mebis-Knopf einrichten</h3>
+      <p>Ein Lesezeichen, das du in Mebis antippst. Es holt den Bericht „Aktivitätsabschluss“ des offenen Kurses und öffnet damit diesen Leitstand. Danach geht es weiter wie beim Einlesen einer Datei.</p>
+      <p><b>Am Rechner:</b> diesen Knopf in die Lesezeichenleiste ziehen:</p><p style="text-align:center"><a class="lmbtn gold" id="kLink" draggable="true" style="display:inline-block;white-space:nowrap;text-decoration:none">→ Alte Fabrik</a></p>
+      <p><b>Auf dem iPad (Safari):</b></p>
+      <ol class="lmklein" style="text-align:left;margin:0 0 .6em 1.2em;padding:0">
+        <li>Unten „Code kopieren“ tippen.</li>
+        <li>Irgendeine Seite als Lesezeichen sichern (Teilen → Lesezeichen hinzufügen), Name: <b>→ Alte Fabrik</b>.</li>
+        <li>Lesezeichen öffnen → Bearbeiten → das Lesezeichen antippen → die Adresse ganz löschen und den kopierten Code einsetzen → Fertig.</li>
+      </ol>
+      <p><b>Benutzen:</b> In Mebis den Kurs öffnen, dann das Lesezeichen „→ Alte Fabrik“ antippen (auf dem iPad: in der Adressleiste „Alte Fabrik“ tippen und das Lesezeichen wählen).</p>
+      <p class="lmklein">Kein Passwort wird gespeichert. Die Namen gehen nur von Mebis auf dein Gerät, nicht zu Google und nicht zu GitHub.</p><p class="lmfehl" id="kF"></p>
+      <div class="lmbtns"><button class="lmbtn" data-zu>Schließen</button><button class="lmbtn gold" id="kKopie">Code kopieren</button></div>`);
+    const a = d.querySelector('#kLink'); a.setAttribute('href', code); a.onclick = e => { e.preventDefault(); d.querySelector('#kF').textContent = 'Nicht hier antippen – in die Lesezeichenleiste ziehen und in Mebis benutzen.'; };
+    d.querySelector('#kKopie').onclick = async () => { const f = d.querySelector('#kF');
+      try { await navigator.clipboard.writeText(code); f.textContent = 'Kopiert. Jetzt das Lesezeichen anlegen (Schritt 2).'; }
+      catch (e) { const t = document.createElement('textarea'); t.value = code; t.style.cssText = 'width:100%;height:5em;font-size:11px'; f.textContent = 'Kopieren ging nicht automatisch – bitte den Text markieren und kopieren:'; f.after(t); t.select(); } };
+  }
+  return { an, menue, schueler, spielregeln, klasseBearbeiten, _test: { csv, finger, pruefwert, xlsxBlatt, norm, knopfCode } };
 })();
