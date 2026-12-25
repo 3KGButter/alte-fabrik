@@ -210,7 +210,7 @@ const WORKERS = (() => {
   function make(S, v) {
     if (S === BIG) {   // v150: Pixelfiguren (figpx.js), gleiche Namen wie bisher; S: Maße wie die alten großen Figuren (Füße unten)
       const P = FIGPX.sprites(v.px);
-      return { px: 1, walk: P.walk, carry: P.carry, push: P.push, pull: P.pull, idle: P.idle, reach: P.reach, sit: P.sit, phone: P.phone, coffee: P.coffee,
+      return { px: 1, walk: P.walk, carry: P.carry, push: P.push, pull: P.pull, idle: P.idle, reach: P.reach, sit: P.sit, phone: P.phone, coffee: P.coffee, kaffee: P.kaffee, strecken: P.strecken, winken: P.winken,   /* v190: SpriteCook-Bewegungen */
         stretch: P.wave, wave: P.wave, halten: P.halten, work: P.work, hammer: P.hammer, front: P.front, back: P.back, fidle: P.fidle,
         S: { w: 24, h: 30, hipY: 21, hipX: 9, thigh: 4, shin: 4, shY: 15, shX: 8, ua: 3.6, fa: 3.4 } };
     }
@@ -312,7 +312,10 @@ const WORKERS = (() => {
       else if (a.act === 'sit' && a.st === 'act' && a.size === 'small') { ART.blit(g, frontSit(a.v)[Math.floor(time * .25 + a.v) % 3 === 0 ? 1 : 0], Math.round(a.x), base - 3, null, false); continue; }   // auf der Bank: frontal
       else if (a.act === 'sit') s = W.sit[Math.floor(time * .25 + a.v) % 3 === 0 ? 1 : 0];
       else if (a.act === 'phone') s = W.phone[Math.floor(time * (W.px ? 4 : .8) * tak(a).sp + tak(a).ph) % W.phone.length];
+      else if (a.act === 'coffee' && W.kaffee) { const u = (time * .17 * tak(a).sp + tak(a).ph) % 1, K = W.kaffee; s = u < .6 ? K[0] : K[Math.min(K.length - 1, Math.floor((u - .6) / .4 * K.length))]; }   /* v190: SpriteCook – Tasse halten, ab und zu ein Schluck */
       else if (a.act === 'coffee') s = W.coffee[(time * .4 * tak(a).sp + tak(a).ph) % 1 < .25 ? 1 : 0];
+      else if (a.act === 'stretch' && W.strecken) { const u = (time * .12 * tak(a).sp + tak(a).ph) % 1, K = W.strecken; s = u < .55 ? W.idle[Math.floor(time * 7 * tak(a).sp + tak(a).ph * 5) % W.idle.length] : K[Math.min(K.length - 1, Math.floor((u - .55) / .45 * K.length))]; }
+      else if (a.act === 'wave' && W.winken) s = W.winken[Math.floor(time * 8 + a.v * 3) % W.winken.length];
       else if (a.act === 'stretch' || a.act === 'wave') s = W[a.act][Math.floor(time * 2.2 + a.v) % 2];
       else if (a.act === 'pier' || a.act === 'pond') { if (a.st === 'act') continue; s = W.idle[0]; }
       else if (a.act === 'look' && a.st === 'act' && a.size === 'big') {   // geht nach hinten, schaut sich etwas an (Ehrentafel, Brett), kommt zurück

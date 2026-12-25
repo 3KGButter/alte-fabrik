@@ -985,7 +985,10 @@ const INNER_BAU = () => {
     else if (w.pose === 'reach') s = W.reach[0];
     else if (w.pose === 'work') s = W.work[Math.floor(time * 1.6 * tk.sp + tk.ph) % 4];   /* v150: eigener Takt */
     else if (w.pose === 'phone') s = W.phone[Math.floor(time * (W.px ? 4 : .8) * tk.sp + tk.ph) % W.phone.length];
+    else if (w.pose === 'coffee' && W.kaffee) { const u = (time * .17 * tk.sp + tk.ph) % 1, K = W.kaffee; s = u < .6 ? K[0] : K[Math.min(K.length - 1, Math.floor((u - .6) / .4 * K.length))]; }   /* v190: hält die Tasse, ab und zu ein Schluck (7 Bilder) */
     else if (w.pose === 'coffee') s = W.coffee[(time * .4 * tk.sp + tk.ph) % 1 < .25 ? 1 : 0];
+    else if (w.pose === 'stretch' && W.strecken) { const u = (time * .12 * tk.sp + tk.ph) % 1, K = W.strecken; s = u < .55 ? W.idle[Math.floor(time * 7 * tk.sp + tk.ph * 5) % W.idle.length] : K[Math.min(K.length - 1, Math.floor((u - .55) / .45 * K.length))]; }   /* v190: steht, dann streckt er sich und wischt die Stirn */
+    else if (w.pose === 'wave' && W.winken) s = W.winken[Math.floor(time * 8 + vi * 3) % W.winken.length];
     else if (w.pose === 'stretch' || w.pose === 'wave') s = W[w.pose][Math.floor(time * 2.2 + vi) % 2];
     else s = W.idle[Math.floor(time * (W.px ? 7 : .7) * tk.sp + tk.ph * 5) % W.idle.length];
     const gx = w.pose === 'walk' || w.pose === 'carry' ? w.x - (w.dir < 0 ? -1 : 1) * (w.dist % 1.75) : w.x;   /* v165: rückt im Takt der Bilder vor */

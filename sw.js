@@ -1,7 +1,7 @@
-// Offline-Ablage (Spiel v190, Stand 1e8de690): erzeugt mit tools/mk_sw.py, nicht von Hand ändern.
+// Offline-Ablage (Spiel v190, Stand b047dc28): erzeugt mit tools/mk_sw.py, nicht von Hand ändern.
 // Alle Dateien liegen in EINER Ablage. Jede Datei trägt eine Kennung nach ihrem Inhalt (?v=…): Bei einem Update
 // werden nur geänderte Dateien neu geholt, unveränderte bleiben auf dem Gerät. Spielstände (Google) laufen nie hierüber.
-const STAND = '1e8de690', C = 'altefabrik-dateien';
+const STAND = 'b047dc28', C = 'altefabrik-dateien';
 const CORE = [
 "./",
 "index.html",
@@ -15,14 +15,14 @@ const CORE = [
 "js/sfx.js?v=759ccb02",
 "js/art.js?v=e6f22a21",
 "js/licht.js?v=fba24c7b",
-"js/figpx.js?v=f44e8519",
-"js/workers.js?v=9d3edb5a",
+"js/figpx.js?v=ed092a74",
+"js/workers.js?v=77ccb70c",
 "js/werkmeister.js?v=db0bb214",
 "js/overlay.js?v=8ff1f2ac",
 "js/icons.js?v=091e6b11",
 "js/lok.js?v=3cf7d043",
 "js/scene.js?v=a1fc2159",
-"js/interior.js?v=2014882b",
+"js/interior.js?v=8d551927",
 "js/badgeroom.js?v=764b29ae",
 "js/leitraum.js?v=8e060a18",
 "js/mebis.js?v=fc91d93c",
