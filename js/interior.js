@@ -1843,8 +1843,8 @@ const INNER_BAU = () => {
     ART.OCC.on = true; LATE2.forEach(f => f()); LATE2.length = 0; ART.OCC.on = false;
     if (room === 'kraftwerk') { const sx = 229 - Math.floor(TABLET.w / 2) - 1 + 76;   /* v154: zwei Bodenstrahler vor der Mecha-Bucht (wie an der Ehrentafel im Pförtnerhaus) */
       blit(lc, SPOT, sx, FLOOR + 47); blit(lc, SPOT, sx + 104, FLOOR + 47, null, true); }
+    if (room === 'pfoertner' && st.built) { const hd = hund(lc, dt, time, n, 46, 330); if (hd) { ART.OCC.on = true; blit(lc, hd.fr, hd.x, BASE + 14, null, hd.flip); ART.OCC.on = false; } }   /* v190: Hund des Pförtners – v191: hinter der Boden-Deko */
     ART.OCC.on = true; FRONT.forEach(f => f()); ART.OCC.on = false;
-    if (room === 'pfoertner' && st.built) { const hd = hund(lc, dt, time, n, 46, 330); if (hd) { ART.OCC.on = true; blit(lc, hd.fr, hd.x, BASE + 14, null, hd.flip); ART.OCC.on = false; } }   /* v190: Hund des Pförtners */
     if (st.owned && st.owned.katze) { const cs = CATS[room] || (CATS[room] = {}), c = ART.catStep(cs, dt, time, 24, 360, 11, 1); ART.OCC.on = true; const o = blit(lc, c.fr, c.x, BASE + 22, null, c.flip); ART.OCC.on = false; HIT.fx_katze = { x: o.x, y: o.y, w: o.s.w, h: o.s.h, fixed: 'katze' };   // Katzenroboter streift durch die Halle
       if (c.fr.eye) L.push({ x: o.x + (c.flip ? c.fr.w - 1 - c.fr.eye.x : c.fr.eye.x), y: o.y + c.fr.eye.y, w: 1, h: 1, c: '#7fe0ff', fire: true, a: .6 }); }
     if (room === 'kraftwerk' && st.intro !== undefined) { const u = st.intro, dk = u < 1 ? u * .7 : u < 5 ? .7 : u < 6.5 ? .7 * (1 - (u - 5) / 1.5) : 0; if (dk > 0) { lc.globalAlpha = dk; R(lc, 0, 0, W, H, '#05060f'); lc.globalAlpha = 1; } DIM = dk; } else DIM = 0;   /* Halle wird für den Start dunkel */
