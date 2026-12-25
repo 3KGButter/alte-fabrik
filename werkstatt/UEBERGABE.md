@@ -23,3 +23,6 @@
 - Hund im Pförtnerhaus (SpriteCook), Reiher am Teich + Igel nachts (pxl, art_tiere/)
 - Mebis-Lesezeichen: Overlay-Link wenn Popup blockiert
 - SpriteCook: 176 Credits verbraucht, 318 übrig. Code.gs unverändert.
+
+## 25.12.2026 – v191 live
+- Kantenlicht halb so stark, weiche Rampen; Farbstimmung stufenlos; Mond weich; Hund hinter Boden-Deko; mintro schon bei startCut gemerkt
