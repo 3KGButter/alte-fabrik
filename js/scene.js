@@ -230,6 +230,22 @@ const SCENE = (() => {
         g.globalAlpha = tag; R(g, x, y, 1, 2, '#3e2731'); if (auf) { R(g, x - 2, y - 1, 2, 2, f.c); R(g, x + 1, y - 1, 2, 2, f.c); } else { R(g, x - 1, y, 1, 1, f.c); R(g, x + 1, y, 1, 1, f.c); } }
       g.globalAlpha = 1; }
   }
+  /* v190: Graureiher am Teich (morgens und abends) und Igel am Wegrand (nachts) – pxl (art_tiere/tiere.px.js), sanft ein- und ausgeblendet */
+  const TIERB = new Image(); TIERB.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADYAAAAMCAYAAAAppE4WAAABSUlEQVR4XmNgIBJoSSn9B2EilQ84YIK5AJ/DX2yy+r9vhgRY6c4DZ4aG50COBmGYx/A5/MWzB3jlBxNgkvA7xgjCIEftO7NvMLmNIgBPitee3QN7brgAuMeQQdfkZVjzkYSUAqO+mgg4n+FSAwKgZE1IDSy/4jOHEoDisYu33jBcvHwLbB4uCwmpAXkKOUnjMgeUX2EOp4XnUD0G9RQMePknY8QcPjWgQgikFxSzyKGNbg62agObXZQAFI+V5UZh5DN0CwmpgeVVXAEA8xTI8/gCKc/L6D8Iz8pywVm94FODtcAAJY0De/YybNs4F2eBQo4aeIxCS2FYkke3C+RgHQUhhisP3oHVgNj2Xm4M6j5lcPcQUoO18LBnX4LXUyBArhpkT+EzB+YpsBovNwaXhD6MlEmMGhRwcpYXzuiHAVqrgSVZQs04XOoA1IPgXUu1dLgAAAAASUVORK5CYII='; let TIERF = null; const TW = 9;
+  function tierBilder() { if (TIERF || !TIERB.complete || !TIERB.naturalWidth) return TIERF; const h = TIERB.naturalHeight; TIERF = [];
+    for (let i = 0; i < 6; i++) { const c = mk(TW + 2, h + 2), f = mk(TW + 2, h + 2); c.getContext('2d').drawImage(TIERB, i * TW, 0, TW, h, 1, 1, TW, h); const fg = f.getContext('2d'); fg.translate(TW + 2, 0); fg.scale(-1, 1); fg.drawImage(c, 0, 0); TIERF.push({ c, f, w: TW, h, win: [], fire: [] }); }
+    return TIERF; }
+  const IGEL = { x: 120, dir: 1, halt: 0 };
+  function tiere(g, time, dt, t, n, rn, cl) { const add = (y, fn) => fn(), lc = g;   /* nach dem Wasser direkt aufs Bild, vor dem Licht */ const F = tierBilder(); if (!F) return;
+    const zeit = (a, b, r) => Math.max(0, Math.min(1, Math.min(t - a, b - t) / r)), reiherA = Math.max(zeit(.21, .4, .03), zeit(.66, .79, .03)) * Math.max(0, 1 - rn * 4) * Math.max(0, 1 - cl);
+    if (reiherA > .01) { const u = (time * .07) % 1, fr = u < .55 ? 0 : u < .7 ? 1 : u < .76 ? 2 : u < .82 ? 3 : u < .86 ? 2 : 0, rx = 104, ry = WATER + 9;
+      add(ry, () => { lc.globalAlpha = reiherA; blit(lc, F[fr], rx, ry, null, false); lc.globalAlpha = reiherA * .45; R(lc, rx - 3, ry - 1, 7, 1, '#d8eef0'); if (fr === 3) { lc.globalAlpha = reiherA * .7; R(lc, rx - 7, ry - 1, 4, 1, '#eef8f8'); R(lc, rx - 6, ry - 2, 2, 1, '#eef8f8'); } lc.globalAlpha = 1; }); }
+    const igelA = Math.max(0, Math.min(1, (n - .6) / .2)) * Math.max(0, 1 - rn * 3);
+    if (igelA > .01) { if (IGEL.halt > 0) IGEL.halt -= dt; else { IGEL.x += IGEL.dir * 3.2 * dt; if (Math.random() < dt * .15) IGEL.halt = 1.5 + Math.random() * 2.5; }
+      if (IGEL.x > W + 10) { IGEL.dir = -1; } if (IGEL.x < -10) IGEL.dir = 1;
+      const gy = VERGE + 3, fr = IGEL.halt > 0 ? 4 : 4 + Math.floor(time * 4) % 2;
+      add(gy, () => { lc.globalAlpha = igelA; blit(lc, F[fr], IGEL.x, gy, null, IGEL.dir < 0); lc.globalAlpha = 1; }); }
+  }
   function reeds(g, time, k) {
     const c1 = rgb(mix(hx('#467a42'), k.tree, .2)), c2 = rgb(mix(hx('#9cc65a'), k.tree, .25)), cb = '#7f5236';
     for (const r of REEDS) { const sway = Math.sin(time * .9 + r.p) * 1.2; for (let j = 0; j < r.h; j++) { const x = Math.round(r.x + sway * j / r.h); R(g, x, WATER - 1 - j, 1, 1, j > r.h - 3 ? c2 : c1); }
@@ -823,6 +839,7 @@ const SCENE = (() => {
         if (n > .3) { ctx.globalAlpha = n * .8; for (let xx = sx + 8; xx < sx + 39; xx += 3) if (xx < sx + 15 || xx > sx + 27) R(ctx, xx, y - 13 + bobY, 1, 1, '#ffd56a'); }
         ctx.globalAlpha = 1; }
     }
+    tiere(ctx, time, dt, t, n, rn, cl);   /* v190: Reiher und Igel */
     farbstimmung(ctx, t, bd.sunPos ? bd.sunPos.x : null, cl);   /* v190 */
     if (NEU) { const fuss = l => l.pool ? l.pool.y : l.y + l.h, hinten = l => !!l.pool && FRONTS.some(f => fuss(l) < f.y + f.c.height - 2 && l.x > f.x - 40 && l.x < f.x + f.c.width + 40);   /* v155: Lampe steht hinter einem vorderen Gebäude */
       L.forEach(l => { l.hinten = hinten(l); }); window.__LICHTL = L;

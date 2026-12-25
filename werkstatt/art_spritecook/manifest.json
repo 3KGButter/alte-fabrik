@@ -1,2 +1,23 @@
-{"quellen": {"v0_seite": "af714af1-6f50-40d3-aeea-dc89ce32d9e7", "v1_seite": "29a3644e-3f0b-43be-a525-fda09ecce323", "v3_seite": "716e2172-31d4-4306-9d4e-1708dd71594a", "v0_vorne": "46bd3b5c-31c9-4d35-b01e-b5b0681a8eba"},
- "animationen": {"kaffee_v0": "ade728f2-d166-4534-99ff-2c1658ba018f", "kaffee_v1": "e80c5487-f5ae-4aaf-aa99-bbbbbebd9270", "kaffee_v3": "c7a8cd58-c813-4b87-a3c3-a5d8e6cfa308", "strecken_v0": "94f3e99b-cfd8-4c34-a78e-08182f605baf", "winken_v0": "56ebecf3-9195-42d7-8734-fdac5e9eac9b"}}
+{
+ "quellen": {
+  "v0_seite": "af714af1-6f50-40d3-aeea-dc89ce32d9e7",
+  "v1_seite": "29a3644e-3f0b-43be-a525-fda09ecce323",
+  "v3_seite": "716e2172-31d4-4306-9d4e-1708dd71594a",
+  "v0_vorne": "46bd3b5c-31c9-4d35-b01e-b5b0681a8eba",
+  "hund_klein": "ab784fdf-0710-4b6d-a6e8-0146f516761b",
+  "hund_gross_a": "e22159e8-d2c8-481f-a972-aa513eebee02",
+  "hund_gross_b": "3c19dc1d-72e3-4924-bbe5-f6c96c3c780f",
+  "hund_klein_b": "8f26c4a1-3d8d-4352-a250-ad36588c657f",
+  "reiher_zu_gross": "5683da5d-8047-4574-806e-778d9f4abcee",
+  "igel_zu_gross": "9bada1df-8b83-4621-8e44-afd2df49bd6a"
+ },
+ "animationen": {
+  "kaffee_v0": "ade728f2-d166-4534-99ff-2c1658ba018f",
+  "kaffee_v1": "e80c5487-f5ae-4aaf-aa99-bbbbbebd9270",
+  "kaffee_v3": "c7a8cd58-c813-4b87-a3c3-a5d8e6cfa308",
+  "strecken_v0": "94f3e99b-cfd8-4c34-a78e-08182f605baf",
+  "winken_v0": "56ebecf3-9195-42d7-8734-fdac5e9eac9b",
+  "hund_laufen": "cbdc9074-b493-49ad-b635-bf9bfddfbdaf",
+  "hund_sitzen": "9345b17f-2be8-465a-a738-7d70f511ee66"
+ }
+}
