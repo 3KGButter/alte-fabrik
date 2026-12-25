@@ -197,6 +197,55 @@ const SCENE = (() => {
   // Schilf an der Kaimauer und Seerosen (wiegen sich leicht)
   const REEDS = []; [[2, 22], [52, 86], [150, 176], [206, 228], [372, 384]].forEach(([a, b], k) => { for (let x = a; x < b; x += 2 + ((x * 7 + k) % 3)) REEDS.push({ x, h: 3 + ((x * 13) % 4), cat: (x * 5) % 9 < 2, p: x * .37 }); });
   const LILY = [{ x: 14, y: WATER + 10, n: 3, p: 1 }, { x: 370, y: WATER + 12, n: 3, p: 4 }, { x: 262, y: WATER + 8, n: 2, fl: true, p: 2.5 }];   // zwei Dreiergruppen am Rand, eine Zweiergruppe mit Blüte am Ufer
+  /* v190: Kantenlicht – Silhouetten (Gebäude, Bäume, Figuren) bekommen auf der Sonnenseite und oben einen hellen Saum. Rein mit Leinwand-Mischmodi, kein Pixel-Lesen. */
+  const RIMC = mk(W, H), RIMG = RIMC.getContext('2d'), RIMA = mk(W, H), RIMAG = RIMA.getContext('2d'); let RIMV = 0;   /* Säume werden gesammelt und erst nach dem Licht aufgetragen (sonst schluckt die Abenddämmerung sie) */
+  function saum(g, dx, dy, farbe, a) { if (a < .01) return; RIMG.globalCompositeOperation = 'copy'; RIMG.drawImage(g.canvas, 0, 0); RIMG.globalCompositeOperation = 'destination-out'; RIMG.drawImage(g.canvas, dx, dy);
+    RIMG.globalCompositeOperation = 'source-in'; RIMG.fillStyle = farbe; RIMG.fillRect(0, 0, W, H); RIMG.globalCompositeOperation = 'source-over'; RIMAG.globalAlpha = Math.min(1, a); RIMAG.drawImage(RIMC, 0, 0); RIMAG.globalAlpha = 1; RIMV = 1; }
+  function kantenlicht(g, sp, mp, t, n, cl) { RIMAG.clearRect(0, 0, W, H); RIMV = 0; const klar = Math.max(0, 1 - cl * 1.15);
+    if (sp && n < .7) { const p = Math.max(0, Math.min(1, (t - .15) / .67)), low = 1 - Math.sin(p * Math.PI), tag = Math.min(1, (1 - n) * 1.6) * klar, c = rgb(sp.c), lr = Math.max(0, Math.min(1, .5 - (sp.x - W / 2) / (W * .5)));
+      saum(g, 1, 0, c, (.3 + .45 * low) * lr * tag); saum(g, -1, 0, c, (.3 + .45 * low) * (1 - lr) * tag); saum(g, 0, 1, c, (.14 + .14 * (1 - low)) * tag); }
+    if (mp && n > .4) { const a = Math.min(1, (n - .4) / .3) * .14 * klar, lr = Math.max(0, Math.min(1, .5 - (mp.x - W / 2) / (W * .5))); saum(g, 1, 0, '#b4c4ff', a * lr); saum(g, -1, 0, '#b4c4ff', a * (1 - lr)); saum(g, 0, 1, '#b4c4ff', a * .6); } }
+  /* v190: Farbstimmung über das ganze Bild – warm auf der Sonnenseite, kühler gegenüber, je Tageszeit (weiches Licht) */
+  const STIMMUNG = [[.0, '#4a5ab8', '#20246a', .14], [.15, '#8a6ad0', '#3a3a90', .16], [.19, '#ff9a7a', '#7a6ac8', .24], [.27, '#ffd08a', '#a8c0e8', .18], [.4, '#fff2d0', '#d8e8f0', .07], [.58, '#fff2d0', '#d8e8f0', .07], [.68, '#ffb050', '#c87aa0', .26], [.76, '#ff7a50', '#7a5ab0', .3], [.84, '#8a6ad0', '#3a3a90', .2], [.92, '#4a5ab8', '#20246a', .14], [1, '#4a5ab8', '#20246a', .14]];
+  function farbstimmung(g, t, sx, cl) { let i = 0; while (i < STIMMUNG.length - 2 && STIMMUNG[i + 1][0] <= t) i++; const A = STIMMUNG[i], B = STIMMUNG[i + 1], f = Math.max(0, Math.min(1, (t - A[0]) / (B[0] - A[0] || 1))), q = f * f * (3 - 2 * f);
+    const warm = rgb(mix(hx(A[1]), hx(B[1]), q)), kuehl = rgb(mix(hx(A[2]), hx(B[2]), q)), a = (A[3] + (B[3] - A[3]) * q) * (1 - .65 * cl); if (a < .01) return;
+    const links = sx === null ? .5 : Math.max(0, Math.min(1, sx / W)), gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, links < .5 ? warm : kuehl); gr.addColorStop(.5, rgb(mix(hx(warm), hx(kuehl), .5))); gr.addColorStop(1, links < .5 ? kuehl : warm);
+    g.save(); g.globalCompositeOperation = 'soft-light'; g.globalAlpha = Math.min(1, a * 1.3 * (1 + Math.abs(links - .5))); g.fillStyle = gr; g.fillRect(0, 0, W, H); g.restore(); }
+  /* v190: Glühwürmchen (nachts am Schilf und am Wegrand), Pollen im Sonnenlicht und Schmetterlinge am Tag – alles sanft ein- und ausgeblendet */
+  const GLUEH = []; [[2, 22], [52, 86], [150, 176], [206, 228], [372, 384], [96, 140], [240, 300]].forEach(([a, b], z) => { for (let i = 0; i < (z > 4 ? 3 : 2); i++) GLUEH.push({ x: a + ((i * 37 + z * 13) % Math.max(1, b - a)), y: z > 4 ? VERGE - 4 + i * 3 : WATER - 6 - (i * 5) % 9, p: z * 1.7 + i * 2.3, f: .35 + ((z + i) % 4) * .08 }); });
+  const FALTER = [{ x: 120, y: 128, p: 0, c: '#f2e27a' }, { x: 248, y: 134, p: 2.1, c: '#f4f0f4' }, { x: 40, y: 150, p: 4.4, c: '#f2a24a' }];
+  function kleinesLeben(g, time, n, cl, rn, t) {
+    const nacht = Math.max(0, Math.min(1, (n - .45) / .25)) * Math.max(0, 1 - rn * 3) * Math.max(0, 1 - cl * .6);
+    if (nacht > .01) { g.save(); g.globalCompositeOperation = 'lighter';
+      for (const f of GLUEH) { const x = Math.round(f.x + Math.sin(time * .31 * f.f * 2 + f.p) * 9 + Math.sin(time * .73 + f.p * 2) * 3), y = Math.round(f.y + Math.sin(time * .47 + f.p) * 4 + Math.cos(time * .9 + f.p) * 1.5);
+        const ph = (time * f.f + f.p) % 3.2, b = ph < 1.4 ? Math.sin(ph / 1.4 * Math.PI) : 0; if (b < .02) continue; const a = b * nacht;
+        g.globalAlpha = a * .22; R(g, x - 2, y - 1, 5, 3, '#d8ff6a'); R(g, x - 1, y - 2, 3, 5, '#d8ff6a'); g.globalAlpha = a * .55; R(g, x - 1, y, 3, 1, '#eaff8a'); R(g, x, y - 1, 1, 3, '#eaff8a'); g.globalAlpha = a; R(g, x, y, 1, 1, '#fbffd0'); }
+      g.restore(); }
+    const tag = Math.max(0, Math.min(1, (.55 - n) / .3)) * Math.max(0, 1 - cl * 1.6) * Math.max(0, 1 - rn * 4);
+    if (tag > .01) {
+      g.save(); for (let i = 0; i < 14; i++) { const u = (time * .02 + i * .071) % 1, x = Math.round((i * 53 + u * 60) % W), y = Math.round(40 + ((i * 29) % 90) + Math.sin(time * .6 + i) * 4 - u * 20), a = Math.sin(u * Math.PI) * tag * .55;   // Pollen
+        g.globalAlpha = a; R(g, x, y, 1, 1, '#fff6d6'); } g.restore();
+      const sommer = t > .3 && t < .72 ? 1 : 0; if (!sommer) return;
+      for (const f of FALTER) { const x = Math.round(f.x + Math.sin(time * .23 + f.p) * 26 + Math.sin(time * .9 + f.p) * 4), y = Math.round(f.y + Math.sin(time * .37 + f.p * 1.3) * 7 + Math.sin(time * 2.1 + f.p) * 2), auf = Math.sin(time * 14 + f.p) > 0;
+        g.globalAlpha = tag; R(g, x, y, 1, 2, '#3e2731'); if (auf) { R(g, x - 2, y - 1, 2, 2, f.c); R(g, x + 1, y - 1, 2, 2, f.c); } else { R(g, x - 1, y, 1, 1, f.c); R(g, x + 1, y, 1, 1, f.c); } }
+      g.globalAlpha = 1; }
+  }
+  /* v190: Graureiher am Teich (morgens und abends) und Igel am Wegrand (nachts) – pxl (art_tiere/tiere.px.js), sanft ein- und ausgeblendet */
+  const TIERB = new Image(); TIERB.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADYAAAAMCAYAAAAppE4WAAABSUlEQVR4XmNgIBJoSSn9B2EilQ84YIK5AJ/DX2yy+r9vhgRY6c4DZ4aG50COBmGYx/A5/MWzB3jlBxNgkvA7xgjCIEftO7NvMLmNIgBPitee3QN7brgAuMeQQdfkZVjzkYSUAqO+mgg4n+FSAwKgZE1IDSy/4jOHEoDisYu33jBcvHwLbB4uCwmpAXkKOUnjMgeUX2EOp4XnUD0G9RQMePknY8QcPjWgQgikFxSzyKGNbg62agObXZQAFI+V5UZh5DN0CwmpgeVVXAEA8xTI8/gCKc/L6D8Iz8pywVm94FODtcAAJY0De/YybNs4F2eBQo4aeIxCS2FYkke3C+RgHQUhhisP3oHVgNj2Xm4M6j5lcPcQUoO18LBnX4LXUyBArhpkT+EzB+YpsBovNwaXhD6MlEmMGhRwcpYXzuiHAVqrgSVZQs04XOoA1IPgXUu1dLgAAAAASUVORK5CYII='; let TIERF = null; const TW = 9;
+  function tierBilder() { if (TIERF || !TIERB.complete || !TIERB.naturalWidth) return TIERF; const h = TIERB.naturalHeight; TIERF = [];
+    for (let i = 0; i < 6; i++) { const c = mk(TW + 2, h + 2), f = mk(TW + 2, h + 2); c.getContext('2d').drawImage(TIERB, i * TW, 0, TW, h, 1, 1, TW, h); const fg = f.getContext('2d'); fg.translate(TW + 2, 0); fg.scale(-1, 1); fg.drawImage(c, 0, 0); TIERF.push({ c, f, w: TW, h, win: [], fire: [] }); }
+    return TIERF; }
+  const IGEL = { x: 120, dir: 1, halt: 0 };
+  function tiere(g, time, dt, t, n, rn, cl) { const add = (y, fn) => fn(), lc = g;   /* nach dem Wasser direkt aufs Bild, vor dem Licht */ const F = tierBilder(); if (!F) return;
+    const zeit = (a, b, r) => Math.max(0, Math.min(1, Math.min(t - a, b - t) / r)), reiherA = Math.max(zeit(.21, .4, .03), zeit(.66, .79, .03)) * Math.max(0, 1 - rn * 4) * Math.max(0, 1 - cl);
+    if (reiherA > .01) { const u = (time * .07) % 1, fr = u < .55 ? 0 : u < .7 ? 1 : u < .76 ? 2 : u < .82 ? 3 : u < .86 ? 2 : 0, rx = 104, ry = WATER + 9;
+      add(ry, () => { lc.globalAlpha = reiherA; blit(lc, F[fr], rx, ry, null, false); lc.globalAlpha = reiherA * .45; R(lc, rx - 3, ry - 1, 7, 1, '#d8eef0'); if (fr === 3) { lc.globalAlpha = reiherA * .7; R(lc, rx - 7, ry - 1, 4, 1, '#eef8f8'); R(lc, rx - 6, ry - 2, 2, 1, '#eef8f8'); } lc.globalAlpha = 1; }); }
+    const igelA = Math.max(0, Math.min(1, (n - .6) / .2)) * Math.max(0, 1 - rn * 3);
+    if (igelA > .01) { if (IGEL.halt > 0) IGEL.halt -= dt; else { IGEL.x += IGEL.dir * 3.2 * dt; if (Math.random() < dt * .15) IGEL.halt = 1.5 + Math.random() * 2.5; }
+      if (IGEL.x > W + 10) { IGEL.dir = -1; } if (IGEL.x < -10) IGEL.dir = 1;
+      const gy = VERGE + 3, fr = IGEL.halt > 0 ? 4 : 4 + Math.floor(time * 4) % 2;
+      add(gy, () => { lc.globalAlpha = igelA; blit(lc, F[fr], IGEL.x, gy, null, IGEL.dir < 0); lc.globalAlpha = 1; }); }
+  }
   function reeds(g, time, k) {
     const c1 = rgb(mix(hx('#467a42'), k.tree, .2)), c2 = rgb(mix(hx('#9cc65a'), k.tree, .25)), cb = '#7f5236';
     for (const r of REEDS) { const sway = Math.sin(time * .9 + r.p) * 1.2; for (let j = 0; j < r.h; j++) { const x = Math.round(r.x + sway * j / r.h); R(g, x, WATER - 1 - j, 1, 1, j > r.h - 3 ? c2 : c1); }
@@ -660,6 +709,7 @@ const SCENE = (() => {
     add(WATER - 1, () => reeds(lc, time, k));
     D.sort((a, b) => a.y - b.y).forEach(d => d.f());
     tint(lc, W, H, k.tint);
+    kantenlicht(lc, bd.sunPos, bd.moonPos, t, n, cl);   /* v190 */
     sc.drawImage(layer, 0, 0);
     // Lichtpfützen der Laternen auf dem Pflaster
     /* Lichtpfützen der Laternen: jetzt im Lichtschein-Durchgang, damit Mecha und Figuren davor sie verdecken */
@@ -789,12 +839,16 @@ const SCENE = (() => {
         if (n > .3) { ctx.globalAlpha = n * .8; for (let xx = sx + 8; xx < sx + 39; xx += 3) if (xx < sx + 15 || xx > sx + 27) R(ctx, xx, y - 13 + bobY, 1, 1, '#ffd56a'); }
         ctx.globalAlpha = 1; }
     }
+    tiere(ctx, time, dt, t, n, rn, cl);   /* v190: Reiher und Igel */
+    farbstimmung(ctx, t, bd.sunPos ? bd.sunPos.x : null, cl);   /* v190 */
     if (NEU) { const fuss = l => l.pool ? l.pool.y : l.y + l.h, hinten = l => !!l.pool && FRONTS.some(f => fuss(l) < f.y + f.c.height - 2 && l.x > f.x - 40 && l.x < f.x + f.c.width + 40);   /* v155: Lampe steht hinter einem vorderen Gebäude */
       L.forEach(l => { l.hinten = hinten(l); }); window.__LICHTL = L;
       const LH = L.filter(l => l.a === undefined || l.pool).map(l => ({ x: l.x, y: l.y, w: l.w, h: l.h, fire: !!l.fire, pool: !!l.pool, c: l.c, move: !!l.move, laterne: !!l.laterne, strahl: l.strahl, hinten: hinten(l) }));   /* bewegte Lichter (Scheinwerfer, Augen) zählen nicht, der Nachtwächter schon (move) */
       LMG.clearRect(0, 0, W, H); if (GRD) LMG.drawImage(GRD, 0, 0); LMG.drawImage(layer, 0, 0); LMG.fillStyle = '#fff'; LMG.fillRect(0, WATER, W, H - WATER);
       LICHT.apply(ctx, W, H, 'hof', t, { L: LH, sig: LH.filter(l => !l.move).map(l => l.x + ',' + l.y + (l.pool ? 'p' : l.fire ? 'f' : '') + (l.hinten ? 'h' : '')).join(';') }, { mask: LMK, fronts: FRONTS, occ: OM }); }
-    if (wx.fog > .01) { const lampN = Math.min(1, Math.max(0, (Math.max(nL, .5 * wx.fog) - .2) / .5)); ART.nebel(ctx, k, wx, L, lampN, time, G, WATER); }   /* v152: Nebel über dem ganzen Hof, Laternen mit Lichthof */
+    if (wx.fog > .01) { const lampN = Math.min(1, Math.max(0, (Math.max(nL, .5 * wx.fog) - .2) / .5)); ART.nebel(ctx, k, wx, L, lampN, time, G, WATER); }
+    if (RIMV) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(RIMA, 0, 0); ctx.restore(); }   /* v190: Kantenlicht über dem Licht */
+    kleinesLeben(ctx, time, n, cl, rn, t);   /* v190 */   /* v152: Nebel über dem ganzen Hof, Laternen mit Lichthof */
     if (rn > .01) {   // Regen: schräge Tropfenstreifen in zwei Tiefen, Ringe auf dem Wasser, kleine Spritzer auf den Wegen
       const dim = 1 - .35 * n; ART.regen(ctx, wx, time, dt, n, H);
       let sp = (70 + 40 * stm) * rn * (dt || 0); while (Math.random() < sp--) { const w = Math.random() < .65, rx = Math.floor(Math.random() * W); if (w && rx > PX - 9 && rx < PX + 9) continue; const ry0 = WATER + 2 + Math.floor(Math.random() * (H - WATER - 3)); if (w && LILY.some(l => Math.abs(rx - l.x) < 13 && ry0 > l.y - 4 && ry0 < l.y + 7)) continue;   /* nicht auf den Seerosen */   /* v180: kein Platscher auf dem Steg */ RIP.push({ w, x: rx, y: w ? ry0 : Math.random() < .5 ? G + 4 + Math.floor(Math.random() * 4) : ART.PROM + 1 + Math.floor(Math.random() * 5), life: 0 }); }

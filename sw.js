@@ -1,7 +1,7 @@
-// Offline-Ablage (Spiel v189, Stand 51b32f77): erzeugt mit tools/mk_sw.py, nicht von Hand ändern.
+// Offline-Ablage (Spiel v190, Stand 04b190cb): erzeugt mit tools/mk_sw.py, nicht von Hand ändern.
 // Alle Dateien liegen in EINER Ablage. Jede Datei trägt eine Kennung nach ihrem Inhalt (?v=…): Bei einem Update
 // werden nur geänderte Dateien neu geholt, unveränderte bleiben auf dem Gerät. Spielstände (Google) laufen nie hierüber.
-const STAND = '51b32f77', C = 'altefabrik-dateien';
+const STAND = '04b190cb', C = 'altefabrik-dateien';
 const CORE = [
 "./",
 "index.html",
@@ -15,17 +15,17 @@ const CORE = [
 "js/sfx.js?v=759ccb02",
 "js/art.js?v=e6f22a21",
 "js/licht.js?v=fba24c7b",
-"js/figpx.js?v=f44e8519",
-"js/workers.js?v=9d3edb5a",
+"js/figpx.js?v=ed092a74",
+"js/workers.js?v=77ccb70c",
 "js/werkmeister.js?v=db0bb214",
 "js/overlay.js?v=8ff1f2ac",
 "js/icons.js?v=091e6b11",
 "js/lok.js?v=3cf7d043",
-"js/scene.js?v=3392fd82",
-"js/interior.js?v=5de78297",
+"js/scene.js?v=2bd76692",
+"js/interior.js?v=33de595c",
 "js/badgeroom.js?v=764b29ae",
 "js/leitraum.js?v=8e060a18",
-"js/mebis.js?v=3bd73cf3",
+"js/mebis.js?v=fc91d93c",
 "js/leitstand.js?v=9312e6d0",
 "js/game.js?v=3ba01326",
 "js/sounds-data.js?v=53b05994",

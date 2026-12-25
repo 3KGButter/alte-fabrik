@@ -337,7 +337,11 @@ const MEBIS = (() => {
       + `if(!r.ok||!/mail/i.test(t.split('\\n')[0]))return F('Mebis hat den Bericht nicht geliefert (Status '+r.status+', '+(r.headers.get('content-type')||'?').split(';')[0]+', '+(f?'Formular gefunden':'kein Formular')+'). Bitte wie bisher von Hand herunterladen und Claude diese Meldung schicken.');`
       + `let d;if(window.CompressionStream){const b=new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));d='z'+btoa(s)}`
       + `else{const b=new TextEncoder().encode(t);let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));d='t'+btoa(s)}`
-      + `const zl=Z+'#mebis='+encodeURIComponent(d);if(w&&!w.closed)w.location.href=zl;else location.href=zl}catch(e){F('Mebis-Lesezeichen: '+e.message)}})()`;
+      /* v190: blockt der Browser den neuen Tab (Chrome bei Lesezeichen), bleibt Mebis stehen und zeigt einen Knopf – sein Klick öffnet den Tab sicher */
+      + `const zl=Z+'#mebis='+encodeURIComponent(d);if(w&&!w.closed){w.location.href=zl;return}`
+      + `const bx=document.createElement('div');bx.style.cssText='position:fixed;inset:0;z-index:2147483647;background:rgba(20,16,30,.55);display:flex;align-items:center;justify-content:center;font:16px sans-serif';`
+      + `bx.innerHTML='<div style="background:#fff;color:#222;padding:22px 26px;border-radius:12px;max-width:420px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.35)"><b>Bericht ist geholt.</b><p style="margin:10px 0 16px">Jetzt den Leitstand in einem neuen Tab öffnen:</p><a target="_blank" rel="noopener" style="display:inline-block;background:#e8a83a;color:#1d1826;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold">Leitstand öffnen</a><p style="margin:14px 0 0"><button style="border:0;background:none;color:#666;cursor:pointer">Abbrechen</button></p></div>';`
+      + `const a=bx.querySelector('a');a.href=zl;a.onclick=()=>setTimeout(()=>bx.remove(),50);bx.querySelector('button').onclick=()=>bx.remove();document.body.appendChild(bx)}catch(e){F('Mebis-Lesezeichen: '+e.message)}})()`;
     return 'javascript:' + js;
   }
   async function knopfEinrichten() {
