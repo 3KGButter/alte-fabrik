@@ -1255,6 +1255,20 @@ const INNER_BAU = () => {
   const fertig = im => im.complete && im.naturalWidth;
   const HSRC = { c: null, g: null, ok: 0 }; HSRC.c = document.createElement('canvas'); HSRC.c.width = W; HSRC.c.height = H; HSRC.g = HSRC.c.getContext('2d');
   let DIM = 0;
+  /* v190: Lichtstrahlen durch die Fenster – tagsüber schräge, gestufte Bahnen bis zum Boden (Pixel-Stil: 4 Helligkeitsstufen statt Verlauf), darin schwebender Staub.
+     Richtung folgt der Sonne, Stärke dem Tageslicht und der Wolkendecke; alles blendet sanft ein und aus. */
+  const STRC = document.createElement('canvas'); STRC.width = W; STRC.height = H; const STRG = STRC.getContext('2d');
+  function lichtstrahlen(g, wins, t, n, cl, time) {
+    const tag = Math.max(0, Math.min(1, (.62 - n) / .35)) * Math.max(0, 1 - cl * 1.1) * (1 - DIM); if (tag < .01 || !wins || !wins.length) return;
+    const p = Math.max(0, Math.min(1, (t - .15) / .67)), low = 1 - Math.sin(p * Math.PI), sl = (.5 - p) * 1.5, farbe = low > .55 ? '#ffc98a' : '#fff0c8';
+    STRG.clearRect(0, 0, W, H);
+    for (const w of wins) { const y0 = w.y + Math.round(w.h * .25), dyF = FLOOR + 2 - y0;
+      for (let b = 0; b < 4; b++) { const ya = y0 + Math.round(dyF * b / 4), yb = y0 + Math.round(dyF * (b + 1) / 4), xa = w.x + sl * (ya - y0), xb = w.x + sl * (yb - y0);
+        STRG.globalAlpha = [.2, .15, .1, .06][b]; STRG.fillStyle = farbe; STRG.beginPath(); STRG.moveTo(Math.round(xa), ya); STRG.lineTo(Math.round(xa + w.w), ya); STRG.lineTo(Math.round(xb + w.w), yb); STRG.lineTo(Math.round(xb), yb); STRG.closePath(); STRG.fill(); }
+      STRG.globalAlpha = .1; STRG.fillRect(Math.round(w.x + sl * dyF), FLOOR, w.w, 3);   // heller Fleck am Boden
+      for (let i = 0; i < 6; i++) { const u = ((time * .03 + i * .17 + w.x * .013) % 1), q = (i * .37 + w.x * .07) % 1, yy = y0 + u * dyF * .9, xx = w.x + sl * (yy - y0) + q * w.w + Math.sin(time * .5 + i + w.x) * 2;   // Staub
+        STRG.globalAlpha = .55 * Math.sin(u * Math.PI); STRG.fillStyle = '#fffbe8'; STRG.fillRect(Math.round(xx), Math.round(yy), 1, 1); } }
+    STRG.globalAlpha = 1; g.save(); g.globalCompositeOperation = 'screen'; g.globalAlpha = tag * (.7 + .5 * low); g.drawImage(STRC, 0, 0); g.restore(); }
   function draw(ctx, room, st, t, time, dt) {
     const clock = (id, run) => { const c = CLK[id] || (CLK[id] = { t: time, busy: false }); if (run || c.busy) c.t += dt; return c.t; };
     const settle = (id, run, P, rest) => { const c = CLK[id]; if (run || c.stack === undefined) c.stack = P.stack; else P.stack = c.stack; c.busy = !run && Math.abs(P.w.x - rest) > .5; if (!run && !CLK[id].busy) P.w = { x: rest, pose: ['phone', 'stretch', 'coffee', 'idle', 'wave', 'phone'][(Math.floor(time / 9) + id.length) % 6], dir: P.w.dir || 1 }; return P; };   // Pause: Handy, strecken, Kaffee, winken   // ausgeschaltet: Arbeiter geht zu Ende, dann Pause
@@ -1820,6 +1834,7 @@ const INNER_BAU = () => {
     if (!st.built) { lc.globalCompositeOperation = 'source-atop'; lc.fillStyle = 'rgba(40,30,50,.35)'; lc.fillRect(0, 0, W, H); lc.globalCompositeOperation = 'source-over'; }
     if (typeof LICHT !== 'undefined') LICHT.apply(lc, W, H, room, t, room === 'pfoertner' && LAMPAUS ? { fest: 1, sig: 'lampe', lampeAus: 1 } : { fest: 1 }, { occ: ART.occMask(), quelle: room === 'maschinenhalle' && HSRC.ok ? (tint(HSRC.g, W, H, k.tint), HSRC.g) : null });   /* v185: Schein nicht über Arbeiter davor; Tafel-Schein ohne Kran */   /* v154: Licht aus pxl (licht.js); v160: Stehlampe ausknipsbar */
     sc.drawImage(layer, 0, 0);
+    lichtstrahlen(sc, wall && wall.wins, t, n, cl, time);   /* v190 */
     if (n > .3 && !lampsOn) { sc.globalAlpha = (n - .3) * .6; R(sc, 0, 0, W, H, '#0b1030'); sc.globalAlpha = 1; }
     stepParts(dt);
     const smc = rgb(mix(hx('#d6d6de'), k.bot, .35));
