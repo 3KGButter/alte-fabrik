@@ -19,7 +19,8 @@
   const katOk = () => mechaDone() && (D.badges || []).some(b => b.id === 'b7' && b.ok);   /* Katapult-Kampf nach der 2. Arbeitsprobe */
   function mechaTap() { let k; do k = MACTS[Math.floor(Math.random() * MACTS.length)]; while (mechaAct && k === mechaAct.k && MACTS.length > 1); mechaAct = { k, t0: time, id: Math.floor(time * 1000) }; }
   const actState = () => mechaAct && time - mechaAct.t0 < 3.4 ? { k: mechaAct.k, t: time - mechaAct.t0, id: mechaAct.id } : null;
-  function startCut(k) { cut = { k, t0: time + (k === 'kat' ? 0 : 1) }; sel = null; mode = null; if (k === 'mecha') setView('kraftwerk'); else if (view !== 'hof') setView('hof'); renderPanel(true); $('stage').classList.add('cutscene'); }
+  function startCut(k) { if (k === 'mecha') store.set(tagKey('mintro'), '1');   /* v191: gleich merken, auch wenn neu geladen wird, bevor die Szene fertig ist */
+    cut = { k, t0: time + (k === 'kat' ? 0 : 1) }; sel = null; mode = null; if (k === 'mecha') setView('kraftwerk'); else if (view !== 'hof') setView('hof'); renderPanel(true); $('stage').classList.add('cutscene'); }
   function endCut() {
     const k = cut && cut.k; cut = null; $('stage').classList.remove('cutscene');
     if (k === 'mecha' || k === 'fw') { store.set(tagKey('mintro'), '1'); if (pendBadge) { const pb = pendBadge; pendBadge = null; newBadge = { ids: pb.ids, t0: time + 1 }; showBadges(); SFX.play('badge', { delay: 1 }); toast(pb.text); } }

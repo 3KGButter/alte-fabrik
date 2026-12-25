@@ -1,7 +1,7 @@
-// Offline-Ablage (Spiel v190, Stand 04b190cb): erzeugt mit tools/mk_sw.py, nicht von Hand ändern.
+// Offline-Ablage (Spiel v191, Stand 6b59a955): erzeugt mit tools/mk_sw.py, nicht von Hand ändern.
 // Alle Dateien liegen in EINER Ablage. Jede Datei trägt eine Kennung nach ihrem Inhalt (?v=…): Bei einem Update
 // werden nur geänderte Dateien neu geholt, unveränderte bleiben auf dem Gerät. Spielstände (Google) laufen nie hierüber.
-const STAND = '04b190cb', C = 'altefabrik-dateien';
+const STAND = '6b59a955', C = 'altefabrik-dateien';
 const CORE = [
 "./",
 "index.html",
@@ -13,7 +13,7 @@ const CORE = [
 "js/ufer_spr.js?v=9e139baa",
 "js/badges.js?v=3207444d",
 "js/sfx.js?v=759ccb02",
-"js/art.js?v=e6f22a21",
+"js/art.js?v=60130197",
 "js/licht.js?v=fba24c7b",
 "js/figpx.js?v=ed092a74",
 "js/workers.js?v=77ccb70c",
@@ -21,13 +21,13 @@ const CORE = [
 "js/overlay.js?v=8ff1f2ac",
 "js/icons.js?v=091e6b11",
 "js/lok.js?v=3cf7d043",
-"js/scene.js?v=2bd76692",
-"js/interior.js?v=33de595c",
+"js/scene.js?v=eccd62d0",
+"js/interior.js?v=211edf1c",
 "js/badgeroom.js?v=764b29ae",
 "js/leitraum.js?v=8e060a18",
 "js/mebis.js?v=fc91d93c",
 "js/leitstand.js?v=9312e6d0",
-"js/game.js?v=3ba01326",
+"js/game.js?v=c541d3c0",
 "js/sounds-data.js?v=53b05994",
 "fonts/pixelify-sans-latin-400-normal-fabrik.woff2",
 "fonts/pixelify-sans-latin-600-normal-fabrik.woff2",

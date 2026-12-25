@@ -794,7 +794,7 @@ const ART = (() => {
     const tt = t < .5 ? t + 1 : t;
     if (tt > .8 && tt < 1.2) {
       const p = (tt - .8) / .4, mx = 24 + p * (W - 48), my = 92 - Math.sin(p * Math.PI) * 70;
-      sc.globalAlpha = Math.min(1, n * 1.3); disc(sc, mx, my, 4, '#eef0ff'); sc.globalAlpha = 1;
+      sc.globalAlpha = Math.min(1, n * 1.3, p * 12, (1 - p) * 12); disc(sc, mx, my, 4, '#eef0ff'); sc.globalAlpha = 1;   /* v191: Mond geht weich auf und unter */
       disc(sc, mx + 2, my - 1, 3, rgb(mix(k.top, k.bot, Math.min(1, Math.floor(my / hz * 13) / 11))));
       moonPos = { x: mx };
     }
