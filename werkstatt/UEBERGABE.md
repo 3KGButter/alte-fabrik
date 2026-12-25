@@ -12,3 +12,14 @@
   Live (main) erst nach seinem „Go“. Beim Einbau in main den Ordner werkstatt/ weglassen.
 - 15.12.: v185 live (main c5af9da). Code.gs unverändert (v183).
 - 23.12.: v186 im Zweig arbeit: Mebis-Knopf (Lesezeichen in Mebis holt Bericht Aktivitätsabschluss, Übergabe im #-Teil, Test test/mebisknopf186.js). Noch nicht live.
+- 23.12.: v186 live (main). Code.gs unverändert.
+- 23.12.: v187 live. Mebis-Kursnummer KURS in js/mebis.js jedes Schuljahr anpassen (2026/27: 2570917).
+- 23.12.: v188 live (Lesezeichen baut Download-Formular nach).
+- 23.12.: v189 live (Lesezeichen öffnet neuen Tab).
+
+## 25.12.2026 – v190 live (main ddcf4e8)
+- Farbstimmung, Kantenlicht, Lichtstrahlen (Innenräume), Glühwürmchen/Pollen/Schmetterlinge
+- Arbeiter-Posen kaffee/strecken/winken (SpriteCook, art_spritecook/einbauen.py)
+- Hund im Pförtnerhaus (SpriteCook), Reiher am Teich + Igel nachts (pxl, art_tiere/)
+- Mebis-Lesezeichen: Overlay-Link wenn Popup blockiert
+- SpriteCook: 176 Credits verbraucht, 318 übrig. Code.gs unverändert.
